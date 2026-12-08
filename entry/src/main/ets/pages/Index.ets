@@ -1,0 +1,138 @@
+import { common } from '@kit.AbilityKit';
+import { router } from '@kit.ArkUI';
+import { promptAction } from '@kit.ArkUI';
+import { GameService } from '../service/GameService';
+import { ENDINGS } from '../model/CaseData';
+import { Ink, Metrics } from '../common/Theme';
+import { PrimaryBtn } from '../component/Widgets';
+
+@Entry
+@Component
+struct Index {
+  @State ready: boolean = false;
+  @State hasSave: boolean = false;
+  @State collected: number = 0;
+  private svc: GameService = GameService.get();
+
+  async aboutToAppear(): Promise<void> {
+    await this.svc.init(getContext(this) as common.UIAbilityContext);
+    this.refresh();
+  }
+
+  onPageShow(): void {
+    this.refresh();
+  }
+
+  refresh(): void {
+    this.hasSave = this.svc.hasSave();
+    this.collected = this.svc.unlocked.length;
+    this.ready = true;
+  }
+
+  async start(): Promise<void> {
+    await this.svc.newGame();
+    router.pushUrl({ url: 'pages/MapPage' });
+  }
+
+  async clearAll(): Promise<void> {
+    const res = await promptAction.showDialog({
+      title: '清空进度',
+      message: '本局进度与结局收集都会清空，确定吗？',
+      buttons: [{ text: '再想想', color: Ink.textDim }, { text: '清空', color: Ink.red }]
+    });
+    if (res.index === 1) {
+      await this.svc.clearAll();
+      this.refresh();
+    }
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.Bottom }) {
+      Image($r('app.media.bg_outer'))
+        .width('100%')
+        .height('100%')
+        .objectFit(ImageFit.Cover)
+        .opacity(0.95)
+
+      Column()
+        .width('100%')
+        .height('100%')
+        .linearGradient({
+          angle: 180,
+          colors: [['#660B0B0C', 0.0], ['#B30B0B0C', 0.35], ['#F20B0B0C', 0.66], [Ink.bg, 1.0]]
+        })
+
+      Column() {
+        Column() {
+          Text('LIBRARY  ·  ONE NIGHT')
+            .fontSize(11)
+            .letterSpacing(2)
+            .fontColor(Ink.gold)
+          Text('闭馆')
+            .fontSize(64)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(Ink.paper)
+            .letterSpacing(8)
+            .margin({ top: 10 })
+          Text('一夜，七个人，一个不肯开口的真相')
+            .fontSize(13)
+            .fontColor(Ink.textDim)
+            .margin({ top: 12 })
+        }
+        .alignItems(HorizontalAlign.Start)
+        .width('100%')
+
+        Column() {
+          PrimaryBtn({
+            label: this.hasSave ? '继续这一夜' : '走进图书馆',
+            onTap: () => {
+              if (this.hasSave) {
+                router.pushUrl({ url: 'pages/MapPage' });
+              } else {
+                this.start();
+              }
+            }
+          })
+          Row({ space: 12 }) {
+            Text(`结局 ${this.collected} / ${ENDINGS.length}`)
+              .fontSize(13)
+              .fontColor(Ink.textDim)
+              .layoutWeight(1)
+              .textAlign(TextAlign.Center)
+              .height(44)
+              .borderRadius(22)
+              .border({ width: 1, color: Ink.line })
+              .onClick(() => router.pushUrl({ url: 'pages/GalleryPage' }))
+            Text('清空进度')
+              .fontSize(13)
+              .fontColor(Ink.textDim)
+              .layoutWeight(1)
+              .textAlign(TextAlign.Center)
+              .height(44)
+              .borderRadius(22)
+              .border({ width: 1, color: Ink.line })
+              .onClick(() => this.clearAll())
+          }
+          .width('100%')
+          .margin({ top: 12 })
+        }
+        .margin({ top: 150 })
+
+        Blank()
+
+        Text('21:00 闭馆  ·  23:00 停电  ·  01:00 发现')
+          .fontSize(11)
+          .fontColor(Ink.textFaint)
+          .letterSpacing(1)
+          .margin({ bottom: 18 })
+      }
+      .width('100%')
+      .height('100%')
+      .padding({ left: 28, right: 28, top: 96, bottom: 20 })
+      .alignItems(HorizontalAlign.Start)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(Ink.bg)
+  }
+}

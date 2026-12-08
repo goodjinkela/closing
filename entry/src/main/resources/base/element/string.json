@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "闭馆 · 图书馆一夜推凶"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "闭馆 · 主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "闭馆"
+    }
+  ]
+}
