@@ -166,6 +166,7 @@ export const ENDINGS: Ending[] = [
 ];
 
 export const KILLER = 'guard';
+export const ACCUSE_MIN_EVIDENCE: number = 4;
 export const ACCOMPLICE = 'librarian';
 export const DEATH_ROOM = 'stacks';
 export const VICTIM_NAME = '馆长';

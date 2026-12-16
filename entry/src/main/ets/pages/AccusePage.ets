@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { router, promptAction } from '@kit.ArkUI';
-import { CHARS, EVIDENCES, charOf, isSilencedBy, keyEvidence, rebuttalLine } from '../model/CaseData';
+import { ACCUSE_MIN_EVIDENCE, CHARS, EVIDENCES, charOf, isSilencedBy, keyEvidence, rebuttalLine } from '../model/CaseData';
 import { Character, Evidence } from '../model/Types';
 import { GameService } from '../service/GameService';
 import { Ink, Metrics } from '../common/Theme';
@@ -21,6 +21,10 @@ struct AccusePage {
   async aboutToAppear(): Promise<void> {
     await this.svc.init(getContext(this) as common.UIAbilityContext);
     this.evidences = EVIDENCES.filter((e: Evidence) => this.svc.state.hasClue(e.id));
+    if (this.evidences.length < ACCUSE_MIN_EVIDENCE) {
+      promptAction.showToast({ message: `证物还不够：至少找到 ${ACCUSE_MIN_EVIDENCE} 件证物才能指认`, duration: 1800 });
+      router.back();
+    }
   }
 
   isActive(id: string): boolean {

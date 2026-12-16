@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
-import { router } from '@kit.ArkUI';
-import { CHARS, DEATH_ROOM, EVIDENCES, ROOMS, SLOT_NAMES, VICTIM_AVATAR, charOf, roomName } from '../model/CaseData';
+import { router, promptAction } from '@kit.ArkUI';
+import { ACCUSE_MIN_EVIDENCE, CHARS, DEATH_ROOM, EVIDENCES, ROOMS, SLOT_NAMES, VICTIM_AVATAR, charOf, roomName } from '../model/CaseData';
 import { Character, Claim, Conflict, Evidence, Place, Room } from '../model/Types';
 import { GameService } from '../service/GameService';
 import { claimById, knownClaims } from '../domain/CaseEngine';
@@ -465,7 +465,13 @@ struct MapPage {
       .borderRadius(28)
       .linearGradient({ angle: 90, colors: [['#5A1510', 0.0], ['#B23A2E', 0.5], ['#5A1510', 1.0]] })
       .border({ width: 2, color: Ink.gold })
-      .onClick(() => router.pushUrl({ url: 'pages/AccusePage' }))
+      .onClick(() => {
+        if (this.clueCount < ACCUSE_MIN_EVIDENCE) {
+          promptAction.showToast({ message: `证物还不够：至少找到 ${ACCUSE_MIN_EVIDENCE} 件证物才能指认`, duration: 1800 });
+          return;
+        }
+        router.pushUrl({ url: 'pages/AccusePage' });
+      })
     }
     .width('100%')
     .height('100%')
