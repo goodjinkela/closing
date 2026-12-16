@@ -18,7 +18,7 @@ struct GalleryPage {
 
   build() {
     Column() {
-      Header({ title: '结局图鉴', sub: `已收 ${this.unlocked.length} / ${ENDINGS.length} 封` })
+      Header({ title: '结局图鉴', sub: `已收 ${this.unlocked.length} / ${ENDINGS.length} 个结局` })
 
       Scroll() {
         Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
@@ -65,7 +65,7 @@ struct GalleryPage {
               }
             }
             .width('48.5%')
-            .height(150)
+            .height(172)
             .margin({ top: 10 })
           }, (e: Ending) => e.id)
         }

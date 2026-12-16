@@ -1,14 +1,16 @@
 import { common } from '@kit.AbilityKit';
 import { router } from '@kit.ArkUI';
-import { charOf, talkLine } from '../model/CaseData';
-import { Claim } from '../model/Types';
+import { charOf, CLAIMS, EVIDENCES, isSilencedBy } from '../model/CaseData';
+import { Claim, Evidence } from '../model/Types';
 import { GameService } from '../service/GameService';
+import { isKnown } from '../domain/CaseEngine';
 import { Ink, Metrics } from '../common/Theme';
 import { Header, PrimaryBtn, TagChip } from '../component/Widgets';
 
 interface TalkParams {
   who: string;
   slot: number;
+  present?: string;
 }
 
 @Entry
@@ -17,19 +19,56 @@ struct TalkPage {
   @State who: string = 'guard';
   @State line: string = '';
   @State claims: Claim[] = [];
+  @State evidences: Evidence[] = [];
+  @State selectedEvidence: string = '';
   @State note: string = '';
-  @State spent: boolean = false;
+  @State silenced: boolean = false;
   private svc: GameService = GameService.get();
 
   async aboutToAppear(): Promise<void> {
     const params = router.getParams() as TalkParams;
     this.who = params.who;
-    this.line = talkLine(this.who, this.svc.state.slot);
     await this.svc.init(getContext(this) as common.UIAbilityContext);
     const res = await this.svc.talk(this.who);
     this.claims = res.claims;
-    this.note = res.ok && res.message.indexOf('记下了') >= 0 ? '行动点 -1' : res.message;
-    this.spent = res.ok;
+    this.evidences = EVIDENCES.filter((e: Evidence) => this.svc.state.hasClue(e.id));
+    this.line = charOf(this.who).desc;
+    const present = params.present;
+    if (present !== undefined && present.length > 0) {
+      await this.present(present);
+    }
+  }
+
+  slotLabel(slot: number): string {
+    if (slot === 0) {
+      return '21:00';
+    }
+    if (slot === 1) {
+      return '23:00';
+    }
+    return '01:00';
+  }
+
+  async choose(c: Claim): Promise<void> {
+    this.line = c.text;
+    this.note = `${this.slotLabel(c.slot)} · ${c.tag}`;
+  }
+
+  async present(evidenceId: string): Promise<void> {
+    if (evidenceId.length === 0) {
+      return;
+    }
+    const text = await this.svc.presentEvidence(this.who, evidenceId);
+    this.line = text;
+    const e = EVIDENCES.find((item: Evidence) => item.id === evidenceId);
+    this.note = `出示：${e?.name ?? evidenceId}`;
+    this.silenced = isSilencedBy(this.who, evidenceId);
+    const res = await this.svc.talk(this.who);
+    this.claims = res.claims;
+  }
+
+  refreshKnown(): void {
+    this.claims = CLAIMS.filter((c: Claim) => c.who === this.who && isKnown(this.svc.state, c));
   }
 
   build() {
@@ -39,61 +78,87 @@ struct TalkPage {
       Scroll() {
         Column() {
           Column() {
-            Image(charOf(this.who).portrait)
-              .width('100%')
-              .height(300)
-              .objectFit(ImageFit.Contain)
-          }
-          .width('100%')
-          .height(320)
-          .borderRadius(Metrics.radius)
-          .backgroundColor('#FFFFFF')
-          .clip(true)
-
-          Text(this.line)
-            .fontSize(16)
-            .lineHeight(28)
-            .fontColor(Ink.text)
-            .margin({ top: 16 })
-            .width('100%')
-
-          if (this.claims.length > 0) {
-            Text('他说的')
+            Image(charOf(this.who).avatar)
+              .width(104)
+              .height(104)
+              .borderRadius(52)
+              .backgroundColor(Ink.paper)
+              .border({ width: 2, color: this.silenced ? Ink.red : Ink.gold })
+            Text(charOf(this.who).name)
+              .fontSize(15)
+              .fontColor(Ink.text)
+              .margin({ top: 8 })
+            Text('把证物拖到此处，或点选下方证物后出示')
               .fontSize(11)
               .fontColor(Ink.textFaint)
-              .margin({ top: 18 })
+              .margin({ top: 4 })
+          }
+          .width('100%')
+          .padding({ top: 14, bottom: 14 })
+          .borderRadius(Metrics.radius)
+          .backgroundColor(Ink.panel)
+          .border({ width: 1, color: this.silenced ? Ink.red : Ink.line })
+          .onDrop((event: DragEvent, extraParams?: string) => {
+            if (extraParams !== undefined && extraParams.length > 0) {
+              this.present(extraParams);
+            }
+          })
+
+          Text(this.line)
+            .fontSize(15)
+            .lineHeight(26)
+            .fontColor(Ink.text)
+            .margin({ top: 14 })
+            .width('100%')
+            .padding(12)
+            .borderRadius(Metrics.radiusSmall)
+            .backgroundColor(Ink.panelSoft)
+
+          if (this.note.length > 0) {
+            Text(this.note)
+              .fontSize(11)
+              .fontColor(Ink.gold)
+              .margin({ top: 8 })
               .width('100%')
-            ForEach(this.claims, (c: Claim) => {
-              Column() {
-                Row() {
-                  TagChip({ label: c.tag, tone: 0 })
-                  Blank()
-                  Text(`${c.slot === 0 ? '21:00' : (c.slot === 1 ? '23:00' : '01:00')}`)
-                    .fontSize(11)
-                    .fontColor(Ink.inkSoft)
-                }
-                .width('100%')
-                Text(c.text)
-                  .fontSize(14)
-                  .lineHeight(24)
-                  .fontColor(Ink.ink)
-                  .margin({ top: 6 })
-                  .width('100%')
+          }
+
+          Text('你可以问')
+            .fontSize(11)
+            .fontColor(Ink.textFaint)
+            .margin({ top: 16 })
+            .width('100%')
+          ForEach(this.claims, (c: Claim) => {
+            Column() {
+              Row() {
+                TagChip({ label: c.tag, tone: 0 })
+                Text(this.slotLabel(c.slot))
+                  .fontSize(11)
+                  .fontColor(Ink.inkSoft)
+                  .margin({ left: 8 })
               }
-              .padding(12)
-              .borderRadius(Metrics.radiusSmall)
-              .backgroundColor(Ink.paper)
-              .margin({ top: 10 })
-            }, (c: Claim) => c.id)
-          } else {
+              Text(c.text)
+                .fontSize(14)
+                .lineHeight(23)
+                .fontColor(Ink.ink)
+                .margin({ top: 5 })
+                .width('100%')
+            }
+            .padding(11)
+            .borderRadius(Metrics.radiusSmall)
+            .backgroundColor(Ink.paper)
+            .margin({ top: 8 })
+            .onClick(() => this.choose(c))
+          }, (c: Claim) => c.id)
+
+          if (this.claims.length === 0) {
             Text('他没有说出新的东西。')
               .fontSize(13)
               .fontColor(Ink.textFaint)
-              .margin({ top: 16 })
+              .margin({ top: 10 })
               .width('100%')
           }
 
-          Text(this.note)
+          Text(this.silenced ? '证物已让他无话可说。' : '')
             .fontSize(12)
             .fontColor(Ink.gold)
             .margin({ top: 12 })
@@ -105,8 +170,58 @@ struct TalkPage {
       .layoutWeight(1)
       .scrollBar(BarState.Off)
 
+      Column() {
+        Text('你手里的证物')
+          .fontSize(11)
+          .fontColor(Ink.textFaint)
+          .width('100%')
+        if (this.evidences.length === 0) {
+          Text('还没有证物。先去房间搜查。')
+            .fontSize(12)
+            .fontColor(Ink.textFaint)
+            .margin({ top: 6 })
+            .width('100%')
+        } else {
+          Scroll() {
+            Row({ space: 8 }) {
+              ForEach(this.evidences, (e: Evidence) => {
+                Column() {
+                  Image(e.image)
+                    .width(40)
+                    .height(40)
+                    .objectFit(ImageFit.Contain)
+                  Text(e.name)
+                    .fontSize(10)
+                    .fontColor(Ink.text)
+                    .margin({ top: 2 })
+                }
+                .width(64)
+                .padding(4)
+                .borderRadius(Metrics.radiusSmall)
+                .backgroundColor(Ink.panel)
+                .border({ width: 1, color: this.selectedEvidence === e.id ? Ink.gold : Ink.line })
+                .onClick(() => {
+                  this.selectedEvidence = e.id;
+                  this.present(e.id);
+                })
+                .onDragStart((event: DragEvent, extraParams?: string) => {
+                  const info: DragItemInfo = { extraInfo: e.id };
+                  return info;
+                })
+              }, (e: Evidence) => e.id)
+            }
+          }
+          .scrollable(ScrollDirection.Horizontal)
+          .scrollBar(BarState.Off)
+          .width('100%')
+          .margin({ top: 4 })
+        }
+      }
+      .padding({ left: Metrics.pad, right: Metrics.pad, bottom: 8 })
+      .width('100%')
+
       PrimaryBtn({
-        label: '回到平面图',
+        label: this.silenced ? '他没有话说了 · 返回地图' : '回到平面图',
         onTap: () => router.back()
       })
       .margin({ left: Metrics.pad, right: Metrics.pad, bottom: 14 })

@@ -1,7 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
 import { Claim, Evidence, GameState } from '../model/Types';
-import { CLAIMS, EVIDENCES, KILLER } from '../model/CaseData';
+import { CLAIMS, EVIDENCES, KILLER, isSilencedBy, presentLine } from '../model/CaseData';
 import {
   canAccuse, claimById, confront as doConfront, conflicts, isKnown, judge, place as doPlace,
   talkFlag, unplace
@@ -66,11 +66,13 @@ export class GameService {
   }
 
   hasSave(): boolean {
-    return this.state.slot > 0 || this.state.talked.length > 0 || this.state.clues.length > 0;
+    return this.state.clues.length > 0 || this.state.flags.length > 0 ||
+      this.state.placed.length > 0 || this.state.ending.length > 0;
   }
 
   async newGame(): Promise<void> {
     this.state = new GameState();
+    this.state.slot = 0;
     await this.persist();
   }
 
@@ -81,46 +83,54 @@ export class GameService {
   }
 
   canAct(): boolean {
-    return this.state.actions > 0;
+    return true;
   }
 
   async search(roomId: string): Promise<SearchResult> {
-    const found = EVIDENCES.find((e: Evidence) =>
-      e.slot === this.state.slot && e.room === roomId && !this.state.hasClue(e.id));
+    const found = EVIDENCES.find((e: Evidence) => e.room === roomId && !this.state.hasClue(e.id));
     if (found === undefined) {
-      return { ok: false, evidence: null, message: '这里没有可查的东西。' };
-    }
-    if (!this.canAct()) {
-      return { ok: false, evidence: null, message: '这一时段的行动点用完了，先推进时间。' };
+      return { ok: false, evidence: null, message: '这里没有可查的东西了。' };
     }
     this.state.clues.push(found.id);
-    this.state.actions -= 1;
     await this.persist();
     return { ok: true, evidence: found, message: `找到：${found.name}` };
   }
 
+  async searchRoom(roomId: string): Promise<Evidence[]> {
+    const found = EVIDENCES.filter((e: Evidence) => e.room === roomId && !this.state.hasClue(e.id));
+    found.forEach((e: Evidence) => {
+      this.state.clues.push(e.id);
+    });
+    if (found.length > 0) {
+      await this.persist();
+    }
+    return found;
+  }
+
   async talk(who: string): Promise<TalkResult> {
-    const flag = talkFlag(who, this.state.slot);
-    const claims = CLAIMS.filter((c: Claim) => c.who === who && c.slot === this.state.slot);
-    if (this.state.hasFlag(flag)) {
-      return { ok: true, message: '已经问过了，他没有更多要说的。', claims: claims.filter((c: Claim) => isKnown(this.state, c)) };
+    const claims = CLAIMS.filter((c: Claim) => c.who === who);
+    for (let s = 0; s < 3; s++) {
+      const flag = talkFlag(who, s);
+      if (!this.state.hasFlag(flag)) {
+        this.state.flags.push(flag);
+      }
     }
-    if (!this.canAct()) {
-      return { ok: false, message: '行动点用完了。', claims: [] };
-    }
-    this.state.actions -= 1;
-    this.state.flags.push(flag);
     await this.persist();
     const known = claims.filter((c: Claim) => isKnown(this.state, c));
-    return { ok: true, message: `记下了${known.length}条证词。`, claims: known };
+    return { ok: true, message: '记下了对话。', claims: known };
+  }
+
+  async presentEvidence(who: string, evidenceId: string): Promise<string> {
+    const flag = `present:${who}:${evidenceId}`;
+    if (!this.state.hasFlag(flag)) {
+      this.state.flags.push(flag);
+    }
+    await this.persist();
+    return presentLine(who, evidenceId);
   }
 
   async nextSlot(): Promise<void> {
-    if (this.state.slot < 2) {
-      this.state.slot += 1;
-      this.state.actions = 2;
-      await this.persist();
-    }
+    // 新版本不再推进时间
   }
 
   async placeClaim(claimId: string, slot: number, room: string): Promise<void> {
@@ -147,16 +157,13 @@ export class GameService {
     return canAccuse(this.state);
   }
 
-  async accuse(killerId: string, reasonId: string): Promise<string> {
-    const ending = judge(killerId, reasonId);
-    this.state.accused = killerId;
-    this.state.reason = reasonId;
+  async accuse(ids: string[]): Promise<string> {
+    const ending = judge(ids);
+    this.state.accused = ids.join(',');
+    this.state.reason = '';
     this.state.ending = ending;
     if (this.unlocked.indexOf(ending) < 0) {
       this.unlocked.push(ending);
-    }
-    if (ending === 'truth' && this.unlocked.indexOf('truth') < 0) {
-      this.unlocked.push('truth');
     }
     await this.persist();
     return ending;

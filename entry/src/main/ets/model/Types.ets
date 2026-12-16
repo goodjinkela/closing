@@ -23,6 +23,7 @@ export interface Evidence {
   room: string;
   text: string;
   target: string;
+  image: Resource;
 }
 
 export interface Claim {

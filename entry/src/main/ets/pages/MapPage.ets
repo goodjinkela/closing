@@ -1,10 +1,13 @@
 import { common } from '@kit.AbilityKit';
-import { router, promptAction } from '@kit.ArkUI';
-import { charOf, ROOMS, SLOT_NAMES, WHERE, roomName } from '../model/CaseData';
-import { Room } from '../model/Types';
+import { router } from '@kit.ArkUI';
+import { CHARS, DEATH_ROOM, EVIDENCES, ROOMS, SLOT_NAMES, VICTIM_AVATAR, charOf, roomName } from '../model/CaseData';
+import { Character, Claim, Conflict, Evidence, Place, Room } from '../model/Types';
 import { GameService } from '../service/GameService';
+import { claimById, knownClaims } from '../domain/CaseEngine';
 import { Ink, Metrics } from '../common/Theme';
 import { Header } from '../component/Widgets';
+
+const GRID_ROOMS: string[] = ['entrance', 'reading', 'stacks', 'office', 'director', 'art'];
 
 @Entry
 @Component
@@ -12,11 +15,16 @@ struct MapPage {
   @State mapW: number = 340;
   @State mapH: number = 212;
   @State selected: string = '';
-  @State slot: number = 0;
-  @State actions: number = 2;
   @State clueCount: number = 0;
-  @State talkCount: number = 0;
+  @State claimCount: number = 0;
   @State msg: string = '';
+  @State tab: number = 0;
+  @State evidences: Evidence[] = [];
+  @State known: Claim[] = [];
+  @State placed: Place[] = [];
+  @State conflicts: Conflict[] = [];
+  @State selectedClaim: string = '';
+  @State openedEvidence: string = '';
   private svc: GameService = GameService.get();
 
   async aboutToAppear(): Promise<void> {
@@ -29,47 +37,84 @@ struct MapPage {
   }
 
   sync(): void {
-    this.slot = this.svc.state.slot;
-    this.actions = this.svc.state.actions;
     this.clueCount = this.svc.state.clues.length;
-    this.talkCount = this.svc.state.flags.filter((f: string) => f.startsWith('talk:')).length;
+    this.evidences = EVIDENCES.filter((e: Evidence) => this.svc.state.hasClue(e.id));
+    this.known = knownClaims(this.svc.state);
+    this.claimCount = this.known.length;
+    this.placed = this.svc.state.placed.slice();
+    this.conflicts = this.svc.currentConflicts();
   }
 
-  here(): string[] {
-    const ids: string[] = [];
-    WHERE[this.slot].forEach((entry: string) => {
-      const parts = entry.split(':');
-      if (this.selected.length === 0 || parts[1] === this.selected) {
-        ids.push(parts[0]);
-      }
-    });
-    return ids;
+  deathX(): number {
+    const room = ROOMS.find((r: Room) => r.id === DEATH_ROOM);
+    return room === undefined ? 84 : room.x + room.w / 2;
+  }
+
+  deathY(): number {
+    const room = ROOMS.find((r: Room) => r.id === DEATH_ROOM);
+    return room === undefined ? 45 : room.y + room.h / 2;
   }
 
   async search(): Promise<void> {
-    const res = await this.svc.search(this.selected);
-    this.msg = res.message;
+    if (this.selected.length === 0) {
+      this.msg = '先点地图上的房间。';
+      return;
+    }
+    const found = await this.svc.searchRoom(this.selected);
+    if (found.length === 0) {
+      this.msg = '这里没有可查的东西了。';
+    } else {
+      this.msg = `找到：${found.map((e: Evidence) => e.name).join('、')}`;
+    }
     this.sync();
   }
 
-  async next(): Promise<void> {
-    if (this.slot >= 2) {
-      router.pushUrl({ url: 'pages/AccusePage' });
+  claimsIn(slot: number, room: string): Place[] {
+    return this.placed.filter((p: Place) => p.slot === slot && p.room === room);
+  }
+
+  async tapCell(slot: number, room: string): Promise<void> {
+    if (this.selectedClaim.length > 0) {
+      await this.svc.placeClaim(this.selectedClaim, slot, room);
+      this.selectedClaim = '';
+      this.sync();
       return;
     }
-    if (this.actions > 0) {
-      promptAction.showToast({ message: `还剩 ${this.actions} 个行动点，把这个时段查完再推进`, duration: 1600 });
-      return;
+    const existing = this.placed.find((p: Place) => p.slot === slot && p.room === room);
+    if (existing !== undefined) {
+      await this.svc.removeClaim(existing.claimId);
+      this.sync();
     }
-    await this.svc.nextSlot();
-    this.selected = '';
-    this.msg = '';
-    this.sync();
+  }
+
+  slotLabel(slot: number): string {
+    if (slot === 0) {
+      return '21:00';
+    }
+    if (slot === 1) {
+      return '23:00';
+    }
+    return '01:00';
+  }
+
+  evidenceText(): string {
+    const found = EVIDENCES.find((e: Evidence) => e.id === this.openedEvidence);
+    if (found === undefined) {
+      return '点一下物证查看详情，或长按拖到人物头像上询问。';
+    }
+    return `${found.name}：${found.text}`;
+  }
+
+  openTalk(who: string, present: string = ''): void {
+    router.pushUrl({
+      url: 'pages/TalkPage',
+      params: { who: who, slot: 0, present: present }
+    });
   }
 
   build() {
     Column() {
-      Header({ title: SLOT_NAMES[this.slot], sub: `行动点 ${this.actions} / 2　·　问话 ${this.talkCount} 次　·　物证 ${this.clueCount} 件` })
+      Header({ title: '闭馆之后', sub: `四名嫌疑人 · 物证 ${this.clueCount} 件 · 证词 ${this.claimCount} 条` })
 
       Stack() {
         Image($r('app.media.floor1'))
@@ -103,6 +148,27 @@ struct MapPage {
             this.msg = '';
           })
         }, (room: Room) => room.id)
+
+        Stack({ alignContent: Alignment.TopStart }) {
+          Image(VICTIM_AVATAR)
+            .width(26)
+            .height(26)
+            .borderRadius(13)
+            .border({ width: 1, color: Ink.red })
+            .backgroundColor(Ink.paper)
+          Text('馆长 · 遗体')
+            .fontSize(8)
+            .fontColor('#FFF6EC')
+            .backgroundColor(Ink.red)
+            .padding({ left: 3, right: 3, top: 1, bottom: 1 })
+            .borderRadius(3)
+            .margin({ top: 26 })
+        }
+        .position({
+          x: this.mapW * this.deathX() / 100 - 13,
+          y: this.mapH * this.deathY() / 100 - 13
+        })
+        .width(60)
       }
       .width('100%')
       .aspectRatio(1.6)
@@ -115,118 +181,291 @@ struct MapPage {
       })
 
       Row() {
-        Text(this.selected.length > 0 ? `你正站在「${roomName(this.selected)}」` : '点一个房间，站进去')
+        Text(this.selected.length > 0 ? `你正看着「${roomName(this.selected)}」` : '点地图上的房间搜查物证')
           .fontSize(11)
           .fontColor(this.selected.length > 0 ? Ink.gold : Ink.textFaint)
           .layoutWeight(1)
         if (this.selected.length > 0) {
           Text('搜查')
             .fontSize(12)
-            .fontColor(this.actions > 0 ? '#FFF6EC' : Ink.textFaint)
+            .fontColor('#FFF6EC')
             .padding({ left: 14, right: 14, top: 5, bottom: 5 })
             .borderRadius(14)
-            .backgroundColor(this.actions > 0 ? Ink.red : Ink.panelSoft)
+            .backgroundColor(Ink.red)
             .onClick(() => this.search())
         }
       }
       .width('100%')
-      .margin({ top: 10 })
+      .margin({ top: 6 })
 
       Column() {
-        Text(this.selected.length > 0 ? '这里的人' : '这一时段，在场的人')
+        Text('四名嫌疑人 · 点头像问话，或把下方物证拖到头像上')
           .fontSize(11)
           .fontColor(Ink.textFaint)
           .width('100%')
-        Row({ space: 12 }) {
-          ForEach(this.here(), (who: string) => {
+        Row({ space: 10 }) {
+          ForEach(CHARS, (c: Character) => {
             Column() {
-              Image(charOf(who).avatar)
-                .width(58)
-                .height(58)
-                .borderRadius(29)
+              Image(c.avatar)
+                .width(50)
+                .height(50)
+                .borderRadius(25)
                 .backgroundColor(Ink.paper)
-              Text(charOf(who).name)
+              Text(c.name)
                 .fontSize(11)
                 .fontColor(Ink.text)
-                .margin({ top: 5 })
+                .margin({ top: 4 })
             }
-            .onClick(() => router.pushUrl({
-              url: 'pages/TalkPage',
-              params: { who: who, slot: this.slot }
-            }))
-          }, (who: string) => who)
-          if (this.here().length === 0) {
-            Text('这里没有人。')
-              .fontSize(12)
-              .fontColor(Ink.textFaint)
-          }
+            .width(76)
+            .onClick(() => this.openTalk(c.id))
+            .onDrop((event: DragEvent, extraParams?: string) => {
+              if (extraParams !== undefined && extraParams.length > 0) {
+                this.openTalk(c.id, extraParams);
+              }
+            })
+          }, (c: Character) => c.id)
         }
         .width('100%')
-        .margin({ top: 10 })
+        .margin({ top: 8 })
 
         if (this.msg.length > 0) {
           Text(this.msg)
             .fontSize(12)
             .fontColor(Ink.gold)
-            .margin({ top: 10 })
+            .margin({ top: 6 })
             .width('100%')
         }
 
-        Text('01:00，管理员在书库发现馆长。三名证人，一个报案人，一个不肯开口的保安。')
-          .fontSize(12)
-          .lineHeight(21)
-          .fontColor(Ink.textDim)
-          .margin({ top: 18 })
-          .width('100%')
-
-        Blank()
-
-        Text(this.actions > 0 ? `还可以做 ${this.actions} 件事。问话与搜查都要花行动点。` : '这个时段的事做完了，推进时间吧。')
+        Text('21:00，馆长被发现死在书库。四名嫌疑人都在馆内——找出凶手，还有那个替他补上漏洞的人。')
           .fontSize(11)
-          .fontColor(Ink.textFaint)
+          .lineHeight(18)
+          .fontColor(Ink.textDim)
+          .margin({ top: 6 })
           .width('100%')
-          .margin({ top: 14 })
       }
       .width('100%')
-      .padding(14)
-      .margin({ top: 12 })
+      .padding(12)
+      .margin({ top: 8 })
       .borderRadius(Metrics.radius)
       .backgroundColor(Ink.panel)
       .alignItems(HorizontalAlign.Start)
 
-      Blank()
-
-      Row({ space: 10 }) {
+      Row({ space: 8 }) {
+        Text('证物栏')
+          .fontSize(13)
+          .fontColor(this.tab === 0 ? Ink.ink : Ink.text)
+          .layoutWeight(1)
+          .height(36)
+          .textAlign(TextAlign.Center)
+          .borderRadius(18)
+          .backgroundColor(this.tab === 0 ? Ink.paper : Ink.panelSoft)
+          .onClick(() => {
+            this.tab = 0;
+          })
         Text('时间线')
           .fontSize(13)
-          .fontColor(Ink.text)
+          .fontColor(this.tab === 1 ? Ink.ink : Ink.text)
           .layoutWeight(1)
-          .height(44)
+          .height(36)
           .textAlign(TextAlign.Center)
-          .borderRadius(22)
-          .border({ width: 1, color: Ink.line })
-          .onClick(() => router.pushUrl({ url: 'pages/TimelinePage' }))
-        Text('证词本')
+          .borderRadius(18)
+          .backgroundColor(this.tab === 1 ? Ink.paper : Ink.panelSoft)
+          .onClick(() => {
+            this.tab = 1;
+          })
+        Text('证词')
           .fontSize(13)
-          .fontColor(Ink.text)
+          .fontColor(this.tab === 2 ? Ink.ink : Ink.text)
           .layoutWeight(1)
-          .height(44)
+          .height(36)
           .textAlign(TextAlign.Center)
-          .borderRadius(22)
-          .border({ width: 1, color: Ink.line })
-          .onClick(() => router.pushUrl({ url: 'pages/CluesPage' }))
-        Text(this.slot >= 2 ? '指认' : '推进时间')
-          .fontSize(13)
-          .fontColor(this.slot >= 2 || this.actions === 0 ? '#FFF6EC' : Ink.textDim)
-          .layoutWeight(1)
-          .height(44)
-          .textAlign(TextAlign.Center)
-          .borderRadius(22)
-          .backgroundColor(this.slot >= 2 || this.actions === 0 ? Ink.red : Ink.panelSoft)
-          .onClick(() => this.next())
+          .borderRadius(18)
+          .backgroundColor(this.tab === 2 ? Ink.paper : Ink.panelSoft)
+          .onClick(() => {
+            this.tab = 2;
+          })
       }
       .width('100%')
-      .margin({ top: 10, bottom: 20 })
+      .margin({ top: 10 })
+
+      Column() {
+        if (this.tab === 0) {
+          if (this.evidences.length === 0) {
+            Text('还没有找到物证。去地图上的房间搜查。')
+              .fontSize(12)
+              .fontColor(Ink.textFaint)
+              .width('100%')
+          } else {
+            Scroll() {
+              Row({ space: 10 }) {
+                ForEach(this.evidences, (e: Evidence) => {
+                  Column() {
+                    Image(e.image)
+                      .width(52)
+                      .height(52)
+                      .objectFit(ImageFit.Contain)
+                    Text(e.name)
+                      .fontSize(11)
+                      .fontColor(Ink.text)
+                      .margin({ top: 4 })
+                    Text(this.slotLabel(e.slot))
+                      .fontSize(9)
+                      .fontColor(Ink.textFaint)
+                  }
+                  .width(78)
+                  .padding(6)
+                  .borderRadius(Metrics.radiusSmall)
+                  .backgroundColor(Ink.panelSoft)
+                  .border({ width: 1, color: this.openedEvidence === e.id ? Ink.gold : Ink.line })
+                  .onClick(() => {
+                    this.openedEvidence = e.id;
+                  })
+                  .onDragStart((event: DragEvent, extraParams?: string) => {
+                    const info: DragItemInfo = { extraInfo: e.id };
+                    return info;
+                  })
+                }, (e: Evidence) => e.id)
+              }
+            }
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
+            .width('100%')
+
+            Text(this.evidenceText())
+              .fontSize(12)
+              .lineHeight(19)
+              .fontColor(Ink.textDim)
+              .margin({ top: 8 })
+              .width('100%')
+          }
+        } else if (this.tab === 1) {
+          Row() {
+            Text('')
+              .width(34)
+            ForEach(GRID_ROOMS, (room: string) => {
+              Text(roomName(room))
+                .fontSize(8)
+                .fontColor(Ink.textFaint)
+                .layoutWeight(1)
+                .textAlign(TextAlign.Center)
+            }, (room: string) => room)
+          }
+          .width('100%')
+
+          ForEach([0, 1, 2], (s: number) => {
+            Row() {
+              Text(this.slotLabel(s))
+                .fontSize(9)
+                .fontColor(s === 0 ? Ink.gold : Ink.textFaint)
+                .width(34)
+              ForEach(GRID_ROOMS, (room: string) => {
+                Column() {
+                  ForEach(this.claimsIn(s, room), (p: Place) => {
+                    Text(charOf(claimById(p.claimId)?.who ?? 'guard').name)
+                      .fontSize(8)
+                      .fontColor(Ink.ink)
+                      .padding({ left: 2, right: 2, top: 1, bottom: 1 })
+                      .backgroundColor(Ink.paperDeep)
+                      .borderRadius(3)
+                      .margin({ top: 1 })
+                  }, (p: Place) => p.claimId)
+                }
+                .layoutWeight(1)
+                .height(26)
+                .margin(1)
+                .borderRadius(6)
+                .border({
+                  width: 1,
+                  color: this.selectedClaim.length > 0 ? Ink.gold : Ink.line
+                })
+                .backgroundColor(Ink.panel)
+                .onClick(() => this.tapCell(s, room))
+              }, (room: string) => room)
+            }
+            .width('100%')
+          }, (s: number) => `${s}`)
+
+          Text(this.selectedClaim.length > 0 ? '已选中证词，点格子摆进去' : '在「证词」里点一条证词，再点格子摆放；点已摆的格子取下')
+            .fontSize(9)
+            .fontColor(this.selectedClaim.length > 0 ? Ink.gold : Ink.textFaint)
+            .margin({ top: 2 })
+            .width('100%')
+          Text(`发现矛盾 ${this.conflicts.length} 处 · 记录 ${this.placed.length} 条`)
+            .fontSize(10)
+            .fontColor(Ink.textFaint)
+            .margin({ top: 2 })
+            .width('100%')
+        } else {
+          if (this.known.length === 0) {
+            Text('还没有问出任何证词。去点嫌疑人的头像问话。')
+              .fontSize(12)
+              .fontColor(Ink.textFaint)
+              .width('100%')
+          } else {
+            List({ space: 6 }) {
+              ForEach(this.known, (c: Claim) => {
+                ListItem() {
+                  Column() {
+                    Row() {
+                      Text(charOf(c.who).name)
+                        .fontSize(11)
+                        .fontColor(Ink.red)
+                      Text(this.slotLabel(c.slot))
+                        .fontSize(10)
+                        .fontColor(Ink.textFaint)
+                        .margin({ left: 8 })
+                    }
+                    Text(c.text)
+                      .fontSize(12)
+                      .lineHeight(19)
+                      .fontColor(Ink.text)
+                      .margin({ top: 3 })
+                      .width('100%')
+                  }
+                  .padding(9)
+                  .width('100%')
+                  .borderRadius(Metrics.radiusSmall)
+                  .backgroundColor(Ink.panelSoft)
+                  .border({ width: 1, color: this.selectedClaim === c.id ? Ink.gold : Ink.line })
+                  .onClick(() => {
+                    this.selectedClaim = c.id;
+                    this.tab = 1;
+                  })
+                }
+              }, (c: Claim) => c.id)
+            }
+            .layoutWeight(1)
+            .width('100%')
+            .scrollBar(BarState.Off)
+          }
+        }
+      }
+      .layoutWeight(1)
+      .width('100%')
+      .padding(10)
+      .margin({ top: 8 })
+      .borderRadius(Metrics.radius)
+      .backgroundColor(Ink.panel)
+      .alignItems(HorizontalAlign.Start)
+
+      Stack() {
+        Text('我已经知道真相了！！')
+          .fontSize(23)
+          .fontWeight(FontWeight.Bold)
+          .fontColor('#FFF1D6')
+          .fontStyle(FontStyle.Italic)
+          .letterSpacing(2)
+          .textShadow({ radius: 8, color: '#5A1510', offsetX: 2, offsetY: 3 })
+          .width('100%')
+          .textAlign(TextAlign.Center)
+          .padding({ top: 15, bottom: 15 })
+      }
+      .width('100%')
+      .margin({ top: 10, bottom: 18 })
+      .borderRadius(28)
+      .linearGradient({ angle: 90, colors: [['#5A1510', 0.0], ['#B23A2E', 0.5], ['#5A1510', 1.0]] })
+      .border({ width: 2, color: Ink.gold })
+      .onClick(() => router.pushUrl({ url: 'pages/AccusePage' }))
     }
     .width('100%')
     .height('100%')

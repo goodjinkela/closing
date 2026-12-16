@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@ohos/hypium';
-import { CLAIMS, EVIDENCES } from '../../../../main/ets/model/CaseData';
-import { canAccuse, conflicts, judge, place } from '../../../../main/ets/domain/CaseEngine';
-import { GameState } from '../../../../main/ets/model/Types';
+import { CLAIMS, EVIDENCES, ENDINGS, isSilencedBy } from '../../../main/ets/model/CaseData';
+import { conflicts, judge, place } from '../../../main/ets/domain/CaseEngine';
+import { GameState } from '../../../main/ets/model/Types';
 
 export default function caseEngineTest() {
   describe('CaseEngine', () => {
@@ -17,7 +17,7 @@ export default function caseEngineTest() {
     it('空白格不放证词就没有矛盾', 0, () => {
       const s = new GameState();
       s.clues.push('e_torch');
-      expect(conflicts(s).length).toBe(0);
+      expect(conflicts(s).length).assertEqual(0);
     });
 
     it('同一人同一时段两个房间判为冲突', 0, () => {
@@ -29,16 +29,24 @@ export default function caseEngineTest() {
       expect(list.some((c) => c.id === 'x_dup_guard_1')).assertTrue();
     });
 
-    it('凶手正确且理由成立才是真相', 0, () => {
-      expect(judge('guard', 'x_torch')).toBe('truth');
-      expect(judge('guard', 'x_door')).toBe('lucky');
-      expect(judge('painter', 'x_torch')).toBe('wrong');
-      expect(judge('eye', 'x_torch')).toBe('silence');
+    it('凶手与共犯都指认才是真相', 0, () => {
+      expect(judge(['guard', 'librarian'])).assertEqual('truth');
+      expect(judge(['guard'])).assertEqual('normal_a');
+      expect(judge(['librarian'])).assertEqual('normal_b');
+      expect(judge(['painter'])).assertEqual('bad');
+      expect(judge(['guard', 'painter'])).assertEqual('bad');
     });
 
     it('关键线索确实存在于数据表', 0, () => {
-      expect(EVIDENCES.length >= 4).assertTrue();
-      expect(CLAIMS.length >= 10).assertTrue();
+      expect(EVIDENCES.length >= 6).assertTrue();
+      expect(CLAIMS.length >= 12).assertTrue();
+      expect(ENDINGS.length).assertEqual(4);
+    });
+
+    it('关键证物能让凶手和共犯无话可说', 0, () => {
+      expect(isSilencedBy('guard', 'e_torch')).assertTrue();
+      expect(isSilencedBy('librarian', 'e_cctv')).assertTrue();
+      expect(isSilencedBy('painter', 'e_torch')).assertFalse();
     });
   });
 }

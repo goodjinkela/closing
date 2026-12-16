@@ -4,13 +4,14 @@ import { promptAction } from '@kit.ArkUI';
 import { GameService } from '../service/GameService';
 import { ENDINGS } from '../model/CaseData';
 import { Ink, Metrics } from '../common/Theme';
-import { PrimaryBtn } from '../component/Widgets';
+import { GhostBtn, PrimaryBtn } from '../component/Widgets';
 
 @Entry
 @Component
 struct Index {
   @State ready: boolean = false;
   @State hasSave: boolean = false;
+  @State finished: boolean = false;
   @State collected: number = 0;
   private svc: GameService = GameService.get();
 
@@ -25,13 +26,14 @@ struct Index {
 
   refresh(): void {
     this.hasSave = this.svc.hasSave();
+    this.finished = this.svc.state.ending.length > 0;
     this.collected = this.svc.unlocked.length;
     this.ready = true;
   }
 
   async start(): Promise<void> {
     await this.svc.newGame();
-    router.pushUrl({ url: 'pages/MapPage' });
+    router.pushUrl({ url: 'pages/IntroPage' });
   }
 
   async clearAll(): Promise<void> {
@@ -74,7 +76,7 @@ struct Index {
             .fontColor(Ink.paper)
             .letterSpacing(8)
             .margin({ top: 10 })
-          Text('一夜，七个人，一个不肯开口的真相')
+          Text('一夜，五个人，一个不肯开口的真相')
             .fontSize(13)
             .fontColor(Ink.textDim)
             .margin({ top: 12 })
@@ -84,15 +86,24 @@ struct Index {
 
         Column() {
           PrimaryBtn({
-            label: this.hasSave ? '继续这一夜' : '走进图书馆',
+            label: this.finished ? '开始新的一夜' : (this.hasSave ? '继续这一夜' : '走进图书馆'),
             onTap: () => {
-              if (this.hasSave) {
+              if (this.hasSave && !this.finished) {
                 router.pushUrl({ url: 'pages/MapPage' });
               } else {
                 this.start();
               }
             }
           })
+          if (this.hasSave && !this.finished) {
+            GhostBtn({
+              label: '重新开始这一夜',
+              onTap: () => {
+                this.start();
+              }
+            })
+            .margin({ top: 10 })
+          }
           Row({ space: 12 }) {
             Text(`结局 ${this.collected} / ${ENDINGS.length}`)
               .fontSize(13)
@@ -120,7 +131,7 @@ struct Index {
 
         Blank()
 
-        Text('21:00 闭馆  ·  23:00 停电  ·  01:00 发现')
+        Text('21:00 命案  ·  23:00 停电  ·  01:00 天亮前')
           .fontSize(11)
           .fontColor(Ink.textFaint)
           .letterSpacing(1)

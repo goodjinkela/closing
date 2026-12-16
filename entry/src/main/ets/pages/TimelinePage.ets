@@ -7,7 +7,7 @@ import { claimById, knownClaims, placeOfClaim } from '../domain/CaseEngine';
 import { Ink, Metrics } from '../common/Theme';
 import { Header, TagChip } from '../component/Widgets';
 
-const GRID_ROOMS: string[] = ['entrance', 'reading', 'stacks', 'office'];
+const GRID_ROOMS: string[] = ['entrance', 'reading', 'stacks', 'office', 'director', 'art'];
 
 @Entry
 @Component
@@ -143,7 +143,7 @@ struct TimelinePage {
             .width(42)
           ForEach(GRID_ROOMS, (room: string) => {
             Text(roomName(room))
-              .fontSize(10)
+              .fontSize(9)
               .fontColor(Ink.textFaint)
               .layoutWeight(1)
               .textAlign(TextAlign.Center)
@@ -160,14 +160,19 @@ struct TimelinePage {
             ForEach(GRID_ROOMS, (room: string) => {
               Column() {
                 ForEach(this.claimsIn(s, room), (p: Place) => {
-                  Text(`${charOf(claimById(p.claimId)?.who ?? 'guard').name}·${claimById(p.claimId)?.tag ?? ''}`)
-                    .fontSize(9)
-                    .fontColor(Ink.ink)
-                    .padding({ left: 3, right: 3, top: 1, bottom: 1 })
-                    .backgroundColor(Ink.paperDeep)
-                    .borderRadius(3)
-                    .margin({ top: 2 })
-                    .onClick(() => this.remove(p.claimId))
+                  Column() {
+                    Text(charOf(claimById(p.claimId)?.who ?? 'guard').name)
+                      .fontSize(9)
+                      .fontColor(Ink.ink)
+                    Text(claimById(p.claimId)?.tag ?? '')
+                      .fontSize(8)
+                      .fontColor(Ink.inkSoft)
+                  }
+                  .padding({ left: 2, right: 2, top: 1, bottom: 1 })
+                  .backgroundColor(Ink.paperDeep)
+                  .borderRadius(3)
+                  .margin({ top: 2 })
+                  .onClick(() => this.remove(p.claimId))
                 }, (p: Place) => p.claimId)
               }
               .layoutWeight(1)
@@ -234,7 +239,7 @@ struct TimelinePage {
       .scrollBar(BarState.Off)
 
       Row({ space: 10 }) {
-        Text('回地图')
+        Text('返回')
           .fontSize(13)
           .fontColor(Ink.text)
           .layoutWeight(0.9)
@@ -243,7 +248,7 @@ struct TimelinePage {
           .borderRadius(22)
           .border({ width: 1, color: Ink.line })
           .onClick(() => router.back())
-        Text(this.canAccuse ? '指认凶手' : (this.slot >= 2 ? '矛盾还不够' : '这一夜还没结束'))
+        Text('我已经知道真相了！！')
           .fontSize(13)
           .fontColor(this.canAccuse ? '#FFF6EC' : Ink.textFaint)
           .layoutWeight(1.1)

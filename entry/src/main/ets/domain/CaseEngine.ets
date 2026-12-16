@@ -1,4 +1,4 @@
-import { CLAIMS, EVIDENCES } from '../model/CaseData';
+import { CLAIMS, EVIDENCES, KILLER, ACCOMPLICE } from '../model/CaseData';
 import { Claim, Conflict, Evidence, GameState, Place } from '../model/Types';
 
 export function claimById(id: string): Claim | undefined {
@@ -18,6 +18,9 @@ function needSatisfied(state: GameState, need: string): boolean {
   }
   if (need.startsWith('confront:')) {
     return state.hasFlag(need);
+  }
+  if (need.startsWith('present:')) {
+    return state.hasFlag(`present:${need.substring(8)}`);
   }
   return false;
 }
@@ -74,40 +77,48 @@ export function conflicts(state: GameState): Conflict[] {
     list.push({
       id: 'x_torch',
       title: '手电在书库',
-      detail: '保安说他没进过书库，可他的手电落在书架后，灯还亮着。',
+      detail: '保安说手电没离开过他，可值勤 03 的手电落在书库书架后，灯还亮着。',
       ties: ['e_torch', 'g2']
     });
   }
-  if (clue('e_sheet') && claimPlaced(state, 'g2')) {
+  if (clue('e_sheet') && claimPlaced(state, 'g1')) {
     list.push({
       id: 'x_sheet',
       title: '巡逻表的补写',
-      detail: '23:05 那一栏是后来补的。保安在给自己造不在场证明。',
-      ties: ['e_sheet', 'g2']
+      detail: '21:05 那一栏是后来补的。保安说自己一直守在入口，笔迹却对不上。',
+      ties: ['e_sheet', 'g1']
     });
   }
-  if (clue('e_cctv') && placedAt(state, 'guard', 1, 'entrance')) {
+  if (clue('e_cctv') && placedAt(state, 'librarian', 1, 'office')) {
     list.push({
       id: 'x_cctv',
       title: '十二分钟的空白',
-      detail: '23:00 到 23:12，书库画面全黑。保安说他一直在入口，可入口的监控没断。',
-      ties: ['e_cctv', 'g2']
+      detail: '书库画面黑了十二分钟。管理员说自己在管理员室，监控主机却只有办公室能操作。',
+      ties: ['e_cctv', 'l2']
     });
   }
-  if (clue('e_door') && claimPlaced(state, 'a1')) {
-    list.push({
-      id: 'x_door',
-      title: '后门没有锁',
-      detail: '天使说后门虚掩，锁扣上有新痕。保安却说他锁好了大门。',
-      ties: ['e_door', 'a1']
-    });
-  }
-  if (clue('e_ledger') && claimPlaced(state, 'l2')) {
+  if (clue('e_ledger') && claimPlaced(state, 'l3')) {
     list.push({
       id: 'x_ledger',
       title: '被撕掉的最后一页',
-      detail: '账本最后一页不见了。馆长要核的那笔账，也许就是动机。',
-      ties: ['e_ledger', 'l2']
+      detail: '管理员说最后一页是馆长自己撕的。账本前面却记着保安经手的珍本。',
+      ties: ['e_ledger', 'l3']
+    });
+  }
+  if (clue('e_knife') && claimPlaced(state, 'g3')) {
+    list.push({
+      id: 'x_knife',
+      title: '裁纸刀上的纤维',
+      detail: '保安说发现遗体时才第一次进书库，裁纸刀上却缠着他的黑手套纤维。',
+      ties: ['e_knife', 'g3']
+    });
+  }
+  if (clue('e_door') && claimPlaced(state, 'p3')) {
+    list.push({
+      id: 'x_door',
+      title: '后门的脚步',
+      detail: '画家听见有人从后门跑出去，后门的锁扣也留着新痕。',
+      ties: ['e_door', 'p3']
     });
   }
 
@@ -145,11 +156,11 @@ export function conflicts(state: GameState): Conflict[] {
 }
 
 export function guardConflicts(list: Conflict[]): Conflict[] {
-  return list.filter((c: Conflict) => ['x_torch', 'x_sheet', 'x_cctv'].indexOf(c.id) >= 0);
+  return list.filter((c: Conflict) => ['x_torch', 'x_sheet', 'x_cctv', 'x_knife'].indexOf(c.id) >= 0);
 }
 
 export function canAccuse(state: GameState): boolean {
-  return state.slot >= 2 && conflicts(state).length >= 2;
+  return true;
 }
 
 export function confront(state: GameState, conflictId: string): string {
@@ -166,18 +177,24 @@ export function confront(state: GameState, conflictId: string): string {
   if (conflictId === 'x_cctv') {
     return '保安抬头看了看摄像头：「那十二分钟，机器自己坏了。」';
   }
+  if (conflictId === 'x_knife') {
+    return '保安盯着裁纸刀：「这不是我的。」';
+  }
   return '你把这条矛盾摆在他面前，他没有立刻回答。';
 }
 
-export function judge(killerId: string, reasonId: string): string {
-  if (killerId === 'eye') {
-    return 'silence';
+export function judge(ids: string[]): string {
+  if (ids.indexOf('painter') >= 0 || ids.indexOf('reporter') >= 0) {
+    return 'bad';
   }
-  if (killerId !== 'guard') {
-    return 'wrong';
-  }
-  if (['x_torch', 'x_sheet', 'x_cctv'].indexOf(reasonId) >= 0) {
+  if (ids.indexOf(KILLER) >= 0 && ids.indexOf(ACCOMPLICE) >= 0) {
     return 'truth';
   }
-  return 'lucky';
+  if (ids.indexOf(KILLER) >= 0) {
+    return 'normal_a';
+  }
+  if (ids.indexOf(ACCOMPLICE) >= 0) {
+    return 'normal_b';
+  }
+  return 'bad';
 }

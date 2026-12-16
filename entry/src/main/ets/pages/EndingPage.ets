@@ -1,6 +1,7 @@
 import { router } from '@kit.ArkUI';
 import { ENDINGS } from '../model/CaseData';
 import { Ending } from '../model/Types';
+import { GameService } from '../service/GameService';
 import { Ink, Metrics } from '../common/Theme';
 import { GhostBtn, PrimaryBtn } from '../component/Widgets';
 
@@ -12,7 +13,10 @@ interface EndingParams {
 @Component
 struct EndingPage {
   @State endingId: string = 'truth';
+  @State text: string = '';
+  @State accused: string[] = [];
   private ending: Ending = ENDINGS[0];
+  private svc: GameService = GameService.get();
 
   aboutToAppear(): void {
     const params = router.getParams() as EndingParams;
@@ -21,6 +25,12 @@ struct EndingPage {
     if (found !== undefined) {
       this.ending = found;
     }
+    this.text = this.ending.text;
+    this.accused = this.svc.state.accused.length > 0 ? this.svc.state.accused.split(',') : [];
+  }
+
+  isGuardPinned(): boolean {
+    return this.accused.indexOf('guard') >= 0;
   }
 
   build() {
@@ -41,11 +51,33 @@ struct EndingPage {
         .fontColor(Ink.textDim)
         .margin({ top: 8 })
 
-      Text(this.ending.text)
+      if (this.accused.length > 0) {
+        Row({ space: 14 }) {
+          ForEach(this.accused, (id: string) => {
+            Column() {
+              Image(id === 'guard' ? $r('app.media.av_killer') :
+                (id === 'librarian' ? $r('app.media.av_librarian') :
+                  (id === 'painter' ? $r('app.media.av_painter') : $r('app.media.av_reporter'))))
+                .width(54)
+                .height(54)
+                .borderRadius(27)
+                .border({ width: 2, color: id === 'guard' ? Ink.red : Ink.line })
+                .backgroundColor(Ink.paper)
+              Text(id === 'guard' ? '保安' : (id === 'librarian' ? '图书管理员' : (id === 'painter' ? '画家' : '记者')))
+                .fontSize(11)
+                .fontColor(Ink.textDim)
+                .margin({ top: 5 })
+            }
+          }, (id: string) => id)
+        }
+        .margin({ top: 22 })
+      }
+
+      Text(this.text)
         .fontSize(15)
         .lineHeight(28)
         .fontColor(Ink.text)
-        .margin({ top: 30, left: 30, right: 30 })
+        .margin({ top: 26, left: 30, right: 30 })
         .textAlign(TextAlign.Center)
 
       Blank()
