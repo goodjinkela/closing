@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { router, promptAction } from '@kit.ArkUI';
-import { ACCUSE_MIN_EVIDENCE, CHARS, EVIDENCES, charOf, isSilencedBy, keyEvidence, rebuttalLine } from '../model/CaseData';
+import { ACCUSE_MIN_EVIDENCE, CHARS, EVIDENCES, charOf, evidenceById, isSilencedBy, keyEvidence, rebuttalLine } from '../model/CaseData';
 import { Character, Evidence } from '../model/Types';
 import { GameService } from '../service/GameService';
 import { Ink, Metrics } from '../common/Theme';
@@ -22,7 +22,6 @@ struct AccusePage {
     await this.svc.init(getContext(this) as common.UIAbilityContext);
     this.evidences = EVIDENCES.filter((e: Evidence) => this.svc.state.hasClue(e.id));
     if (this.evidences.length < ACCUSE_MIN_EVIDENCE) {
-      promptAction.showToast({ message: `证物还不够：至少找到 ${ACCUSE_MIN_EVIDENCE} 件证物才能指认`, duration: 1800 });
       router.back();
     }
   }
@@ -69,8 +68,8 @@ struct AccusePage {
     }
     const text = await this.svc.presentEvidence(this.activeWho, evidenceId);
     this.reply = text;
-    const e = EVIDENCES.find((item: Evidence) => item.id === evidenceId);
-    this.note = `向${charOf(this.activeWho).name}出示：${e?.name ?? evidenceId}`;
+    const e = evidenceById(evidenceId);
+    this.note = `向${charOf(this.activeWho).name}出示：${e === undefined ? '证物' : e.name}`;
     if (isSilencedBy(this.activeWho, evidenceId)) {
       if (!this.has(this.silenced, this.activeWho)) {
         this.silenced = this.silenced.concat([this.activeWho]);

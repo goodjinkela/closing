@@ -239,6 +239,20 @@ export function roomName(id: string): string {
   return found === undefined ? id : found.name;
 }
 
+export function evidenceById(id: string): Evidence | undefined {
+  for (let i = 0; i < EVIDENCES.length; i++) {
+    if (EVIDENCES[i].id === id) {
+      return EVIDENCES[i];
+    }
+  }
+  return undefined;
+}
+
+export function evidenceName(id: string): string {
+  const e = evidenceById(id);
+  return e === undefined ? '证物' : e.name;
+}
+
 export function talkLine(who: string, slot: number): string {
   const index = ['guard', 'librarian', 'painter', 'reporter'].indexOf(who);
   const lines: string[][] = [

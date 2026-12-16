@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { router } from '@kit.ArkUI';
-import { charOf, CLAIMS, EVIDENCES, isSilencedBy } from '../model/CaseData';
+import { charOf, CLAIMS, EVIDENCES, evidenceById, isSilencedBy } from '../model/CaseData';
 import { Claim, Evidence } from '../model/Types';
 import { GameService } from '../service/GameService';
 import { isKnown } from '../domain/CaseEngine';
@@ -23,7 +23,29 @@ struct TalkPage {
   @State selectedEvidence: string = '';
   @State note: string = '';
   @State silenced: boolean = false;
+  @State draggingId: string = '';
   private svc: GameService = GameService.get();
+
+  resolveEvidenceId(raw: string): string {
+    if (evidenceById(raw) !== undefined) {
+      return raw;
+    }
+    if (raw.indexOf('{') >= 0) {
+      try {
+        const obj = JSON.parse(raw) as Record<string, string>;
+        const keys = ['extraInfo', 'extrainfo', 'id'];
+        for (let i = 0; i < keys.length; i++) {
+          const value = obj[keys[i]];
+          if (value !== undefined && evidenceById(value) !== undefined) {
+            return value;
+          }
+        }
+      } catch (e) {
+        // 忽略非 JSON 的拖动参数
+      }
+    }
+    return '';
+  }
 
   async aboutToAppear(): Promise<void> {
     const params = router.getParams() as TalkParams;
@@ -55,13 +77,14 @@ struct TalkPage {
   }
 
   async present(evidenceId: string): Promise<void> {
-    if (evidenceId.length === 0) {
+    const id = this.resolveEvidenceId(evidenceId);
+    if (id.length === 0) {
       return;
     }
-    const text = await this.svc.presentEvidence(this.who, evidenceId);
+    const text = await this.svc.presentEvidence(this.who, id);
     this.line = text;
-    const e = EVIDENCES.find((item: Evidence) => item.id === evidenceId);
-    this.note = `出示：${e?.name ?? evidenceId}`;
+    const e = evidenceById(id);
+    this.note = `出示：${e === undefined ? '证物' : e.name}`;
     this.silenced = isSilencedBy(this.who, evidenceId);
     const res = await this.svc.talk(this.who);
     this.claims = res.claims;
@@ -99,8 +122,11 @@ struct TalkPage {
           .backgroundColor(Ink.panel)
           .border({ width: 1, color: this.silenced ? Ink.red : Ink.line })
           .onDrop((event: DragEvent, extraParams?: string) => {
-            if (extraParams !== undefined && extraParams.length > 0) {
-              this.present(extraParams);
+            const raw = extraParams === undefined ? '' : extraParams;
+            const id = this.resolveEvidenceId(raw);
+            const finalId = id.length > 0 ? id : this.draggingId;
+            if (finalId.length > 0) {
+              this.present(finalId);
             }
           })
 
@@ -190,6 +216,11 @@ struct TalkPage {
                     .width(40)
                     .height(40)
                     .objectFit(ImageFit.Contain)
+                    .onDragStart((event: DragEvent, extraParams?: string) => {
+                      this.draggingId = e.id;
+                      const info: DragItemInfo = { extraInfo: e.id };
+                      return info;
+                    })
                   Text(e.name)
                     .fontSize(10)
                     .fontColor(Ink.text)
@@ -205,6 +236,7 @@ struct TalkPage {
                   this.present(e.id);
                 })
                 .onDragStart((event: DragEvent, extraParams?: string) => {
+                  this.draggingId = e.id;
                   const info: DragItemInfo = { extraInfo: e.id };
                   return info;
                 })

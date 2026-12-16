@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
-import { router, promptAction } from '@kit.ArkUI';
-import { ACCUSE_MIN_EVIDENCE, CHARS, DEATH_ROOM, EVIDENCES, ROOMS, SLOT_NAMES, VICTIM_AVATAR, charOf, roomName } from '../model/CaseData';
+import { router } from '@kit.ArkUI';
+import { ACCUSE_MIN_EVIDENCE, CHARS, DEATH_ROOM, EVIDENCES, ROOMS, SLOT_NAMES, VICTIM_AVATAR, charOf, evidenceById, roomName } from '../model/CaseData';
 import { Character, Claim, Conflict, Evidence, Place, Room } from '../model/Types';
 import { GameService } from '../service/GameService';
 import { claimById, knownClaims } from '../domain/CaseEngine';
@@ -25,7 +25,29 @@ struct MapPage {
   @State conflicts: Conflict[] = [];
   @State selectedClaim: string = '';
   @State openedEvidence: string = '';
+  @State draggingId: string = '';
   private svc: GameService = GameService.get();
+
+  resolveEvidenceId(raw: string): string {
+    if (evidenceById(raw) !== undefined) {
+      return raw;
+    }
+    if (raw.indexOf('{') >= 0) {
+      try {
+        const obj = JSON.parse(raw) as Record<string, string>;
+        const keys = ['extraInfo', 'extrainfo', 'id'];
+        for (let i = 0; i < keys.length; i++) {
+          const value = obj[keys[i]];
+          if (value !== undefined && evidenceById(value) !== undefined) {
+            return value;
+          }
+        }
+      } catch (e) {
+        // 忽略非 JSON 的拖动参数
+      }
+    }
+    return '';
+  }
 
   async aboutToAppear(): Promise<void> {
     await this.svc.init(getContext(this) as common.UIAbilityContext);
@@ -106,9 +128,10 @@ struct MapPage {
   }
 
   openTalk(who: string, present: string = ''): void {
+    const id = this.resolveEvidenceId(present);
     router.pushUrl({
       url: 'pages/TalkPage',
-      params: { who: who, slot: 0, present: present }
+      params: { who: who, slot: 0, present: id }
     });
   }
 
@@ -219,9 +242,10 @@ struct MapPage {
             .width(76)
             .onClick(() => this.openTalk(c.id))
             .onDrop((event: DragEvent, extraParams?: string) => {
-              if (extraParams !== undefined && extraParams.length > 0) {
-                this.openTalk(c.id, extraParams);
-              }
+              const raw = extraParams === undefined ? '' : extraParams;
+              const id = this.resolveEvidenceId(raw);
+              const finalId = id.length > 0 ? id : this.draggingId;
+              this.openTalk(c.id, finalId);
             })
           }, (c: Character) => c.id)
         }
@@ -304,6 +328,11 @@ struct MapPage {
                       .width(52)
                       .height(52)
                       .objectFit(ImageFit.Contain)
+                      .onDragStart((event: DragEvent, extraParams?: string) => {
+                        this.draggingId = e.id;
+                        const info: DragItemInfo = { extraInfo: e.id };
+                        return info;
+                      })
                     Text(e.name)
                       .fontSize(11)
                       .fontColor(Ink.text)
@@ -321,6 +350,7 @@ struct MapPage {
                     this.openedEvidence = e.id;
                   })
                   .onDragStart((event: DragEvent, extraParams?: string) => {
+                    this.draggingId = e.id;
                     const info: DragItemInfo = { extraInfo: e.id };
                     return info;
                   })
@@ -452,10 +482,10 @@ struct MapPage {
         Text('我已经知道真相了！！')
           .fontSize(23)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#FFF1D6')
+          .fontColor(this.clueCount >= ACCUSE_MIN_EVIDENCE ? '#FFF1D6' : Ink.textFaint)
           .fontStyle(FontStyle.Italic)
           .letterSpacing(2)
-          .textShadow({ radius: 8, color: '#5A1510', offsetX: 2, offsetY: 3 })
+          .textShadow(this.clueCount >= ACCUSE_MIN_EVIDENCE ? { radius: 8, color: '#5A1510', offsetX: 2, offsetY: 3 } : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 })
           .width('100%')
           .textAlign(TextAlign.Center)
           .padding({ top: 15, bottom: 15 })
@@ -463,11 +493,16 @@ struct MapPage {
       .width('100%')
       .margin({ top: 10, bottom: 18 })
       .borderRadius(28)
-      .linearGradient({ angle: 90, colors: [['#5A1510', 0.0], ['#B23A2E', 0.5], ['#5A1510', 1.0]] })
-      .border({ width: 2, color: Ink.gold })
+      .linearGradient({
+        angle: 90,
+        colors: this.clueCount >= ACCUSE_MIN_EVIDENCE
+          ? [['#5A1510', 0.0], ['#B23A2E', 0.5], ['#5A1510', 1.0]]
+          : [['#1C1A19', 0.0], ['#242120', 0.5], ['#1C1A19', 1.0]]
+      })
+      .border({ width: 2, color: this.clueCount >= ACCUSE_MIN_EVIDENCE ? Ink.gold : Ink.line })
+      .opacity(this.clueCount >= ACCUSE_MIN_EVIDENCE ? 1 : 0.55)
       .onClick(() => {
         if (this.clueCount < ACCUSE_MIN_EVIDENCE) {
-          promptAction.showToast({ message: `证物还不够：至少找到 ${ACCUSE_MIN_EVIDENCE} 件证物才能指认`, duration: 1800 });
           return;
         }
         router.pushUrl({ url: 'pages/AccusePage' });
