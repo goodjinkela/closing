@@ -24,6 +24,8 @@ struct TalkPage {
   @State note: string = '';
   @State silenced: boolean = false;
   @State draggingId: string = '';
+  @State hit: boolean = false;
+  @State ready: boolean = false;
   private svc: GameService = GameService.get();
 
   resolveEvidenceId(raw: string): string {
@@ -59,6 +61,7 @@ struct TalkPage {
     if (present !== undefined && present.length > 0) {
       await this.present(present);
     }
+    this.ready = true;
   }
 
   slotLabel(slot: number): string {
@@ -86,6 +89,10 @@ struct TalkPage {
     const e = evidenceById(id);
     this.note = `出示：${e === undefined ? '证物' : e.name}`;
     this.silenced = isSilencedBy(this.who, evidenceId);
+    this.hit = true;
+    setTimeout(() => {
+      this.hit = false;
+    }, 220);
     const res = await this.svc.talk(this.who);
     this.claims = res.claims;
   }
@@ -121,6 +128,8 @@ struct TalkPage {
           .borderRadius(Metrics.radius)
           .backgroundColor(Ink.panel)
           .border({ width: 1, color: this.silenced ? Ink.red : Ink.line })
+          .scale({ x: this.hit ? 1.03 : 1, y: this.hit ? 1.03 : 1 })
+          .animation({ duration: 160 })
           .onDrop((event: DragEvent, extraParams?: string) => {
             const raw = extraParams === undefined ? '' : extraParams;
             const id = this.resolveEvidenceId(raw);
@@ -139,6 +148,9 @@ struct TalkPage {
             .padding(12)
             .borderRadius(Metrics.radiusSmall)
             .backgroundColor(Ink.panelSoft)
+            .opacity(this.ready ? 1 : 0)
+            .translate({ y: this.ready ? 0 : 10 })
+            .animation({ duration: 260 })
 
           if (this.note.length > 0) {
             Text(this.note)
@@ -192,6 +204,9 @@ struct TalkPage {
         }
         .padding({ left: Metrics.pad, right: Metrics.pad, bottom: 20 })
         .alignItems(HorizontalAlign.Start)
+        .opacity(this.ready ? 1 : 0)
+        .translate({ y: this.ready ? 0 : 14 })
+        .animation({ duration: 240 })
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)

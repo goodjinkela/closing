@@ -54,7 +54,9 @@ struct Index {
         .width('100%')
         .height('100%')
         .objectFit(ImageFit.Cover)
-        .opacity(0.95)
+        .opacity(this.ready ? 0.95 : 0)
+        .scale({ x: this.ready ? 1 : 1.06, y: this.ready ? 1 : 1.06 })
+        .animation({ duration: 900 })
 
       Column()
         .width('100%')
@@ -83,6 +85,9 @@ struct Index {
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')
+        .opacity(this.ready ? 1 : 0)
+        .translate({ y: this.ready ? 0 : 24 })
+        .animation({ duration: 520 })
 
         Column() {
           PrimaryBtn({
@@ -128,6 +133,9 @@ struct Index {
           .margin({ top: 12 })
         }
         .margin({ top: 150 })
+        .opacity(this.ready ? 1 : 0)
+        .translate({ y: this.ready ? 0 : 30 })
+        .animation({ duration: 620, delay: 120 })
 
         Blank()
 

@@ -9,11 +9,15 @@ import { Header } from '../component/Widgets';
 @Component
 struct GalleryPage {
   @State unlocked: string[] = [];
+  @State shown: boolean = false;
   private svc: GameService = GameService.get();
 
   async aboutToAppear(): Promise<void> {
     await this.svc.init(getContext(this) as common.UIAbilityContext);
     this.unlocked = this.svc.unlocked.slice();
+    setTimeout(() => {
+      this.shown = true;
+    }, 60);
   }
 
   build() {
@@ -22,6 +26,7 @@ struct GalleryPage {
 
       Scroll() {
         Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
+          // 卡片区淡入
           ForEach(ENDINGS, (e: Ending) => {
             Column() {
               if (this.unlocked.indexOf(e.id) >= 0) {
@@ -70,6 +75,9 @@ struct GalleryPage {
           }, (e: Ending) => e.id)
         }
         .padding({ left: Metrics.pad, right: Metrics.pad, bottom: 20 })
+        .opacity(this.shown ? 1 : 0)
+        .translate({ y: this.shown ? 0 : 16 })
+        .animation({ duration: 420 })
       }
       .layoutWeight(1)
 

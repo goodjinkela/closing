@@ -26,7 +26,19 @@ struct MapPage {
   @State selectedClaim: string = '';
   @State openedEvidence: string = '';
   @State draggingId: string = '';
+  @State tabFade: number = 1;
   private svc: GameService = GameService.get();
+
+  setTab(t: number): void {
+    if (this.tab === t) {
+      return;
+    }
+    this.tabFade = 0;
+    setTimeout(() => {
+      this.tab = t;
+      this.tabFade = 1;
+    }, 110);
+  }
 
   resolveEvidenceId(raw: string): string {
     if (evidenceById(raw) !== undefined) {
@@ -166,6 +178,7 @@ struct MapPage {
             style: BorderStyle.Dashed
           })
           .backgroundColor(this.selected === room.id ? '#33B23A2E' : '#00000000')
+          .animation({ duration: 140 })
           .onClick(() => {
             this.selected = this.selected === room.id ? '' : room.id;
             this.msg = '';
@@ -283,8 +296,9 @@ struct MapPage {
           .textAlign(TextAlign.Center)
           .borderRadius(18)
           .backgroundColor(this.tab === 0 ? Ink.paper : Ink.panelSoft)
+          .animation({ duration: 160 })
           .onClick(() => {
-            this.tab = 0;
+            this.setTab(0);
           })
         Text('时间线')
           .fontSize(13)
@@ -294,8 +308,9 @@ struct MapPage {
           .textAlign(TextAlign.Center)
           .borderRadius(18)
           .backgroundColor(this.tab === 1 ? Ink.paper : Ink.panelSoft)
+          .animation({ duration: 160 })
           .onClick(() => {
-            this.tab = 1;
+            this.setTab(1);
           })
         Text('证词')
           .fontSize(13)
@@ -305,8 +320,9 @@ struct MapPage {
           .textAlign(TextAlign.Center)
           .borderRadius(18)
           .backgroundColor(this.tab === 2 ? Ink.paper : Ink.panelSoft)
+          .animation({ duration: 160 })
           .onClick(() => {
-            this.tab = 2;
+            this.setTab(2);
           })
       }
       .width('100%')
@@ -459,7 +475,7 @@ struct MapPage {
                   .border({ width: 1, color: this.selectedClaim === c.id ? Ink.gold : Ink.line })
                   .onClick(() => {
                     this.selectedClaim = c.id;
-                    this.tab = 1;
+                    this.setTab(1);
                   })
                 }
               }, (c: Claim) => c.id)
@@ -477,6 +493,9 @@ struct MapPage {
       .borderRadius(Metrics.radius)
       .backgroundColor(Ink.panel)
       .alignItems(HorizontalAlign.Start)
+      .opacity(this.tabFade)
+      .translate({ y: this.tabFade === 1 ? 0 : 8 })
+      .animation({ duration: 140 })
 
       Stack() {
         Text('我已经知道真相了！！')
@@ -501,6 +520,7 @@ struct MapPage {
       })
       .border({ width: 2, color: this.clueCount >= ACCUSE_MIN_EVIDENCE ? Ink.gold : Ink.line })
       .opacity(this.clueCount >= ACCUSE_MIN_EVIDENCE ? 1 : 0.55)
+      .animation({ duration: 260 })
       .onClick(() => {
         if (this.clueCount < ACCUSE_MIN_EVIDENCE) {
           return;

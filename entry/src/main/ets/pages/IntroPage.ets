@@ -6,6 +6,7 @@ import { GhostBtn, PrimaryBtn } from '../component/Widgets';
 @Component
 struct IntroPage {
   @State page: number = 0;
+  @State fading: boolean = false;
 
   title(): string {
     if (this.page === 0) {
@@ -28,11 +29,29 @@ struct IntroPage {
   }
 
   next(): void {
-    if (this.page < 2) {
-      this.page += 1;
-    } else {
-      router.replaceUrl({ url: 'pages/MapPage' });
+    if (this.fading) {
+      return;
     }
+    this.fading = true;
+    setTimeout(() => {
+      if (this.page < 2) {
+        this.page += 1;
+        this.fading = false;
+      } else {
+        router.replaceUrl({ url: 'pages/MapPage' });
+      }
+    }, 150);
+  }
+
+  prev(): void {
+    if (this.fading || this.page === 0) {
+      return;
+    }
+    this.fading = true;
+    setTimeout(() => {
+      this.page -= 1;
+      this.fading = false;
+    }, 150);
   }
 
   build() {
@@ -80,9 +99,7 @@ struct IntroPage {
         if (this.page > 0) {
           GhostBtn({
             label: '上一页',
-            onTap: () => {
-              this.page -= 1;
-            }
+            onTap: () => this.prev()
           })
           .margin({ top: 10 })
         }
@@ -91,6 +108,9 @@ struct IntroPage {
       .height('100%')
       .padding({ left: 28, right: 28, top: 90, bottom: 28 })
       .alignItems(HorizontalAlign.Start)
+      .opacity(this.fading ? 0 : 1)
+      .translate({ y: this.fading ? 14 : 0 })
+      .animation({ duration: 180 })
     }
     .width('100%')
     .height('100%')

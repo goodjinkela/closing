@@ -16,6 +16,8 @@ struct AccusePage {
   @State reply: string = '';
   @State note: string = '';
   @State busy: boolean = false;
+  @State hitId: string = '';
+  @State ready: boolean = false;
   private svc: GameService = GameService.get();
 
   async aboutToAppear(): Promise<void> {
@@ -24,6 +26,7 @@ struct AccusePage {
     if (this.evidences.length < ACCUSE_MIN_EVIDENCE) {
       router.back();
     }
+    this.ready = true;
   }
 
   isActive(id: string): boolean {
@@ -66,7 +69,12 @@ struct AccusePage {
       promptAction.showToast({ message: '先选一个正在反驳的人', duration: 1600 });
       return;
     }
-    const text = await this.svc.presentEvidence(this.activeWho, evidenceId);
+    const target = this.activeWho;
+    this.hitId = target;
+    setTimeout(() => {
+      this.hitId = '';
+    }, 220);
+    const text = await this.svc.presentEvidence(target, evidenceId);
     this.reply = text;
     const e = evidenceById(evidenceId);
     this.note = `向${charOf(this.activeWho).name}出示：${e === undefined ? '证物' : e.name}`;
@@ -135,6 +143,8 @@ struct AccusePage {
                     color: this.activeWho === c.id ? Ink.gold : (this.has(this.selected, c.id) ? Ink.red : '#00000000')
                   })
                   .opacity(this.selected.length === 0 || this.has(this.selected, c.id) ? 1 : 0.45)
+                  .scale({ x: this.hitId === c.id ? 1.12 : 1, y: this.hitId === c.id ? 1.12 : 1 })
+                  .animation({ duration: 170 })
                 Text(c.name)
                   .fontSize(11)
                   .fontColor(this.has(this.selected, c.id) ? Ink.gold : Ink.textDim)
@@ -172,6 +182,8 @@ struct AccusePage {
                     .height(40)
                     .borderRadius(20)
                     .backgroundColor(Ink.paper)
+                    .scale({ x: this.hitId === id ? 1.12 : 1, y: this.hitId === id ? 1.12 : 1 })
+                    .animation({ duration: 170 })
                   Column() {
                     Row() {
                       Text(charOf(id).name)
@@ -199,6 +211,7 @@ struct AccusePage {
               .borderRadius(Metrics.radiusSmall)
               .backgroundColor(this.isActive(id) ? Ink.panelSoft : Ink.panel)
               .border({ width: 1, color: this.isActive(id) ? Ink.gold : Ink.line })
+              .animation({ duration: 180 })
               .onClick(() => {
                 if (!this.has(this.silenced, id)) {
                   this.activeWho = id;
@@ -272,6 +285,9 @@ struct AccusePage {
         .padding({ left: Metrics.pad, right: Metrics.pad, bottom: 20 })
         .alignItems(HorizontalAlign.Start)
         .justifyContent(FlexAlign.Start)
+        .opacity(this.ready ? 1 : 0)
+        .translate({ y: this.ready ? 0 : 14 })
+        .animation({ duration: 260 })
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)
