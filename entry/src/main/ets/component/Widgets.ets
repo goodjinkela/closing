@@ -82,18 +82,24 @@ export struct PrimaryBtn {
 @Component
 export struct GhostBtn {
   @Prop label: string = '';
+  @Prop usable: boolean = true;
   onTap: () => void = () => {
   };
 
   build() {
     Text(this.label)
       .fontSize(15)
-      .fontColor(Ink.text)
+      .fontColor(this.usable ? Ink.text : Ink.textFaint)
       .textAlign(TextAlign.Center)
       .width('100%')
       .height(46)
       .borderRadius(23)
-      .border({ width: 1, color: Ink.line })
-      .onClick(() => this.onTap())
+      .border({ width: 1, color: this.usable ? Ink.line : Ink.panelSoft })
+      .opacity(this.usable ? 1 : 0.55)
+      .onClick(() => {
+        if (this.usable) {
+          this.onTap();
+        }
+      })
   }
 }

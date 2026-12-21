@@ -11,6 +11,8 @@ import { GhostBtn, PrimaryBtn } from '../component/Widgets';
 struct Index {
   @State ready: boolean = false;
   @State hasSave: boolean = false;
+  @State hasManualSave: boolean = false;
+  @State hasAnySave: boolean = false;
   @State finished: boolean = false;
   @State collected: number = 0;
   private svc: GameService = GameService.get();
@@ -18,17 +20,32 @@ struct Index {
   async aboutToAppear(): Promise<void> {
     await this.svc.init(getContext(this) as common.UIAbilityContext);
     this.refresh();
+    await this.refreshSlots();
   }
 
   onPageShow(): void {
     this.refresh();
+    this.refreshSlots();
   }
 
   refresh(): void {
     this.hasSave = this.svc.hasSave();
     this.finished = this.svc.state.ending.length > 0;
     this.collected = this.svc.unlocked.length;
+    this.hasAnySave = this.hasSave || this.hasManualSave;
     this.ready = true;
+  }
+
+  async refreshSlots(): Promise<void> {
+    const slots = await this.svc.manualSlots();
+    let exists = false;
+    for (let i = 0; i < slots.length; i++) {
+      if (slots[i].exists) {
+        exists = true;
+      }
+    }
+    this.hasManualSave = exists;
+    this.hasAnySave = this.hasSave || exists;
   }
 
   async start(): Promise<void> {
@@ -45,6 +62,7 @@ struct Index {
     if (res.index === 1) {
       await this.svc.clearAll();
       this.refresh();
+      await this.refreshSlots();
     }
   }
 
@@ -87,25 +105,26 @@ struct Index {
 
         Column() {
           PrimaryBtn({
-            label: this.finished ? '开始新的一夜' : (this.hasSave ? '继续游戏' : '走进图书馆'),
+            label: this.finished ? '开始新的一夜' : (this.hasAnySave ? '继续游戏' : '走进图书馆'),
             onTap: () => {
-              if (this.hasSave && !this.finished) {
+              if (this.hasAnySave && !this.finished) {
                 router.pushUrl({ url: 'pages/SavePage', params: { mode: 1, fromHome: true } });
               } else {
                 this.start();
               }
             }
           })
-          if (!this.hasSave || this.finished) {
+          if (!this.hasAnySave || this.finished) {
             GhostBtn({
               label: '继续游戏',
+              usable: this.hasAnySave,
               onTap: () => {
                 router.pushUrl({ url: 'pages/SavePage', params: { mode: 1, fromHome: true } });
               }
             })
             .margin({ top: 10 })
           }
-          if (this.hasSave && !this.finished) {
+          if (this.hasAnySave && !this.finished) {
             GhostBtn({
               label: '重新开始这一夜',
               onTap: () => {
