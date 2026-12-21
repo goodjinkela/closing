@@ -65,7 +65,7 @@ export interface Conflict {
 
 export class GameState {
   slot: number = 0;
-  actions: number = 2;
+  actions: number = 3;
   clues: string[] = [];
   flags: string[] = [];
   talked: string[] = [];
@@ -83,8 +83,17 @@ export class GameState {
     const s = new GameState();
     try {
       const obj = JSON.parse(raw) as GameState;
-      s.slot = obj.slot;
-      s.actions = obj.actions;
+      s.slot = obj.slot ?? 0;
+      if (s.slot < 0 || s.slot > 2) {
+        s.slot = 0;
+      }
+      s.actions = obj.actions ?? 3;
+      if (s.actions < 0) {
+        s.actions = 0;
+      }
+      if (s.actions > 3) {
+        s.actions = 3;
+      }
       s.clues = obj.clues ?? [];
       s.flags = obj.flags ?? [];
       s.talked = obj.talked ?? [];

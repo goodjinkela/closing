@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@ohos/hypium';
 import { CLAIMS, EVIDENCES, ENDINGS, isSilencedBy } from '../../../main/ets/model/CaseData';
-import { conflicts, judge, place } from '../../../main/ets/domain/CaseEngine';
+import { canAccuse, conflicts, judge, keyConfrontCount, place } from '../../../main/ets/domain/CaseEngine';
 import { GameState } from '../../../main/ets/model/Types';
 
 export default function caseEngineTest() {
@@ -47,6 +47,17 @@ export default function caseEngineTest() {
       expect(isSilencedBy('guard', 'e_torch')).assertTrue();
       expect(isSilencedBy('librarian', 'e_cctv')).assertTrue();
       expect(isSilencedBy('painter', 'e_torch')).assertFalse();
+    });
+
+    it('指认需要至少4件证物和2条关键对质', 0, () => {
+      const s = new GameState();
+      s.clues = ['e_torch', 'e_sheet', 'e_cctv', 'e_ledger'];
+      s.confronted = ['x_torch'];
+      expect(keyConfrontCount(s)).assertEqual(1);
+      expect(canAccuse(s)).assertFalse();
+      s.confronted = ['x_torch', 'x_sheet'];
+      expect(keyConfrontCount(s)).assertEqual(2);
+      expect(canAccuse(s)).assertTrue();
     });
   });
 }

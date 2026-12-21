@@ -1,4 +1,4 @@
-import { CLAIMS, EVIDENCES, KILLER, ACCOMPLICE } from '../model/CaseData';
+import { ACCUSE_MIN_CONFRONTS, ACCUSE_MIN_EVIDENCE, CLAIMS, EVIDENCES, KILLER, ACCOMPLICE, KEY_CONFLICTS } from '../model/CaseData';
 import { Claim, Conflict, Evidence, GameState, Place } from '../model/Types';
 
 export function claimById(id: string): Claim | undefined {
@@ -168,14 +168,24 @@ export function guardConflicts(list: Conflict[]): Conflict[] {
 }
 
 export function canAccuse(state: GameState): boolean {
-  return true;
+  return state.clues.length >= ACCUSE_MIN_EVIDENCE && keyConfrontCount(state) >= ACCUSE_MIN_CONFRONTS;
+}
+
+export function keyConfrontCount(state: GameState): number {
+  let count = 0;
+  for (let i = 0; i < state.confronted.length; i++) {
+    if (KEY_CONFLICTS.indexOf(state.confronted[i]) >= 0) {
+      count += 1;
+    }
+  }
+  return count;
 }
 
 export function confront(state: GameState, conflictId: string): string {
   if (state.confronted.indexOf(conflictId) < 0) {
     state.confronted.push(conflictId);
+    state.flags.push(`confront:${conflictId}`);
   }
-  state.flags.push(`confront:${conflictId}`);
   if (conflictId === 'x_torch') {
     return '保安的眼神闪了一下。「……我进过书库。就一眼。」';
   }

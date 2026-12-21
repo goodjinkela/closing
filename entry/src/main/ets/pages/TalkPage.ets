@@ -29,6 +29,8 @@ struct TalkPage {
   @State draggingId: string = '';
   @State hit: boolean = false;
   @State ready: boolean = false;
+  @State currentSlot: number = 0;
+  @State actions: number = 3;
   private svc: GameService = GameService.get();
 
   resolveEvidenceId(raw: string): string {
@@ -111,9 +113,17 @@ struct TalkPage {
 
   refresh(): void {
     const state = this.svc.state;
+    this.currentSlot = state.slot;
+    this.actions = state.actions;
     this.evidences = EVIDENCES.filter((e: Evidence) => state.hasClue(e.id));
     this.questions = CLAIMS.filter((c: Claim) => {
-      return c.who === this.who && (!c.secret || claimAvailable(state, c));
+      if (c.who !== this.who) {
+        return false;
+      }
+      if (c.secret) {
+        return claimAvailable(state, c);
+      }
+      return c.slot === state.slot;
     });
     const known = CLAIMS.filter((c: Claim) => c.who === this.who && isKnown(state, c));
     this.claims = known;
@@ -130,6 +140,11 @@ struct TalkPage {
 
       Scroll() {
         Column() {
+          Text(`${this.slotLabel(this.currentSlot)} · 行动 ${this.actions}/3`)
+            .fontSize(11)
+            .fontColor(Ink.gold)
+            .width('100%')
+            .margin({ bottom: 8 })
           Column() {
             Image(charOf(this.who).avatar)
               .width(104)

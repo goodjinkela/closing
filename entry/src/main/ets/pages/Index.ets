@@ -50,7 +50,7 @@ struct Index {
 
   async start(): Promise<void> {
     await this.svc.newGame();
-    router.pushUrl({ url: 'pages/IntroPage' });
+    router.pushUrl({ url: 'pages/GuidePage' });
   }
 
   async clearAll(): Promise<void> {

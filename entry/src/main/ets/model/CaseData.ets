@@ -167,6 +167,8 @@ export const ENDINGS: Ending[] = [
 
 export const KILLER = 'guard';
 export const ACCUSE_MIN_EVIDENCE: number = 4;
+export const ACCUSE_MIN_CONFRONTS: number = 2;
+export const KEY_CONFLICTS: string[] = ['x_torch', 'x_sheet', 'x_cctv', 'x_ledger', 'x_knife'];
 export const ACCOMPLICE = 'librarian';
 export const DEATH_ROOM = 'stacks';
 export const VICTIM_NAME = '馆长';
@@ -226,7 +228,7 @@ export function presentLine(who: string, evidenceId: string): string {
 export const WHERE: string[][] = [
   ['guard:entrance', 'librarian:office', 'painter:art', 'reporter:reading'],
   ['guard:entrance', 'librarian:office', 'painter:stacks', 'reporter:reading'],
-  ['guard:stacks', 'librarian:director', 'painter:art', 'reporter:reading']
+  ['guard:stacks', 'librarian:director', 'painter:art', 'reporter:entrance']
 ];
 
 export function charOf(id: string): Character {

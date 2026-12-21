@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { router, promptAction } from '@kit.ArkUI';
-import { charOf, SLOT_NAMES, roomName } from '../model/CaseData';
+import { ACCUSE_MIN_CONFRONTS, charOf, SLOT_NAMES, roomName } from '../model/CaseData';
 import { Claim, Conflict, Place } from '../model/Types';
 import { GameService } from '../service/GameService';
 import { claimById, knownClaims, placeOfClaim } from '../domain/CaseEngine';
@@ -19,6 +19,8 @@ struct TimelinePage {
   @State selected: string = '';
   @State confronted: string[] = [];
   @State canAccuse: boolean = false;
+  @State actions: number = 3;
+  @State keyConfronts: number = 0;
   private svc: GameService = GameService.get();
 
   async aboutToAppear(): Promise<void> {
@@ -37,6 +39,8 @@ struct TimelinePage {
     this.conflicts = this.svc.currentConflicts();
     this.confronted = this.svc.state.confronted.slice();
     this.canAccuse = this.svc.readyToAccuse();
+    this.actions = this.svc.state.actions;
+    this.keyConfronts = this.svc.keyConfronts();
   }
 
   claimsIn(slot: number, room: string): Place[] {
@@ -62,13 +66,13 @@ struct TimelinePage {
   }
 
   async confront(c: Conflict): Promise<void> {
-    const line = await this.svc.confront(c.id);
+    const res = await this.svc.confront(c.id);
+    this.sync();
     await promptAction.showDialog({
-      title: `对质 · ${c.title}`,
-      message: line,
+      title: res.ok ? `对质 · ${c.title}` : '无法对质',
+      message: res.message,
       buttons: [{ text: '记下', color: Ink.red }]
     });
-    this.sync();
   }
 
   @Builder
@@ -136,6 +140,11 @@ struct TimelinePage {
   build() {
     Column() {
       Header({ title: '这一夜', sub: '把证词摆进「时段 × 房间」，摆错位置也算一种证据' })
+      Text(`当前 ${SLOT_NAMES[this.slot]} · 行动 ${this.actions}/3 · 关键对质 ${this.keyConfronts}/${ACCUSE_MIN_CONFRONTS}`)
+        .fontSize(11)
+        .fontColor(Ink.gold)
+        .width('100%')
+        .margin({ bottom: 8 })
 
       Column() {
         Row() {
@@ -210,7 +219,7 @@ struct TimelinePage {
 
         if (this.unplaced().length === 0) {
           ListItem() {
-            Text('这一夜还没问出能摆上桌的话。')
+            Text(this.known.length === 0 ? '这一夜还没问出能摆上桌的话。' : '证词都已经摆进时间线了。')
               .fontSize(12)
               .fontColor(Ink.textFaint)
               .width('100%')

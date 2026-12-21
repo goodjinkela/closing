@@ -4,7 +4,7 @@ import { Claim, Ending, Evidence, GameState } from '../model/Types';
 import { CLAIMS, ENDINGS, EVIDENCES, KILLER, isSilencedBy, presentLine } from '../model/CaseData';
 import {
   askFlag, canAccuse, claimAvailable, claimById, confront as doConfront, conflicts, isKnown, judge,
-  place as doPlace, knownClaims, unplace
+  place as doPlace, knownClaims, unplace, keyConfrontCount
 } from '../domain/CaseEngine';
 
 const STORE_NAME: string = 'closing_store';
@@ -44,6 +44,11 @@ export interface TalkResult {
   ok: boolean;
   message: string;
   claims: Claim[];
+}
+
+export interface ConfrontResult {
+  ok: boolean;
+  message: string;
 }
 
 export class GameService {
@@ -95,6 +100,7 @@ export class GameService {
   async newGame(): Promise<void> {
     this.state = new GameState();
     this.state.slot = 0;
+    this.state.actions = 3;
     await this.persist();
   }
 
@@ -207,7 +213,7 @@ export class GameService {
   }
 
   canAct(): boolean {
-    return true;
+    return this.state.actions > 0;
   }
 
   async search(roomId: string): Promise<SearchResult> {
@@ -215,19 +221,25 @@ export class GameService {
     if (found === undefined) {
       return { ok: false, evidence: null, message: '这里没有可查的东西了。' };
     }
+    if (!this.canAct()) {
+      return { ok: false, evidence: null, message: '这个时段已经没有行动次数了，先进入下一时段。' };
+    }
     this.state.clues.push(found.id);
+    this.state.actions -= 1;
     await this.persist();
     return { ok: true, evidence: found, message: `找到：${found.name}` };
   }
 
   async searchRoom(roomId: string): Promise<Evidence[]> {
     const found = EVIDENCES.filter((e: Evidence) => e.room === roomId && !this.state.hasClue(e.id));
+    if (found.length === 0 || !this.canAct()) {
+      return [];
+    }
     found.forEach((e: Evidence) => {
       this.state.clues.push(e.id);
     });
-    if (found.length > 0) {
-      await this.persist();
-    }
+    this.state.actions -= 1;
+    await this.persist();
     return found;
   }
 
@@ -245,10 +257,15 @@ export class GameService {
       return { ok: false, message: '他还不会回答这个问题。', claims: [] };
     }
     const flag = askFlag(claim.id);
-    if (!this.state.hasFlag(flag)) {
-      this.state.flags.push(flag);
-      await this.persist();
+    if (this.state.hasFlag(flag)) {
+      return { ok: true, message: '', claims: CLAIMS.filter((c: Claim) => c.who === claim.who && isKnown(this.state, c)) };
     }
+    if (!this.canAct()) {
+      return { ok: false, message: '这个时段已经没有行动次数了，先进入下一时段。', claims: [] };
+    }
+    this.state.flags.push(flag);
+    this.state.actions -= 1;
+    await this.persist();
     const known = CLAIMS.filter((c: Claim) => c.who === claim.who && isKnown(this.state, c));
     return { ok: true, message: '', claims: known };
   }
@@ -263,7 +280,11 @@ export class GameService {
   }
 
   async nextSlot(): Promise<void> {
-    // 新版本不再推进时间
+    if (this.state.slot < 2) {
+      this.state.slot += 1;
+      this.state.actions = 3;
+      await this.persist();
+    }
   }
 
   async placeClaim(claimId: string, slot: number, room: string): Promise<void> {
@@ -276,10 +297,17 @@ export class GameService {
     await this.persist();
   }
 
-  async confront(conflictId: string): Promise<string> {
+  async confront(conflictId: string): Promise<ConfrontResult> {
+    const already = this.state.confronted.indexOf(conflictId) >= 0;
+    if (!already && !this.canAct()) {
+      return { ok: false, message: '这个时段已经没有行动次数了，先进入下一时段。' };
+    }
     const line = doConfront(this.state, conflictId);
+    if (!already) {
+      this.state.actions -= 1;
+    }
     await this.persist();
-    return line;
+    return { ok: true, message: line };
   }
 
   currentConflicts() {
@@ -288,6 +316,10 @@ export class GameService {
 
   readyToAccuse(): boolean {
     return canAccuse(this.state);
+  }
+
+  keyConfronts(): number {
+    return keyConfrontCount(this.state);
   }
 
   async accuse(ids: string[]): Promise<string> {

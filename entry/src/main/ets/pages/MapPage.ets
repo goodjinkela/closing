@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
-import { router } from '@kit.ArkUI';
-import { ACCUSE_MIN_EVIDENCE, CHARS, DEATH_ROOM, EVIDENCES, ROOMS, SLOT_NAMES, VICTIM_AVATAR, charOf, evidenceById, roomName } from '../model/CaseData';
+import { router, promptAction } from '@kit.ArkUI';
+import { ACCUSE_MIN_CONFRONTS, ACCUSE_MIN_EVIDENCE, DEATH_ROOM, EVIDENCES, ROOMS, SLOT_NAMES, VICTIM_AVATAR, WHERE, charOf, evidenceById, roomName } from '../model/CaseData';
 import { Character, Claim, Conflict, Evidence, Place, Room } from '../model/Types';
 import { GameService } from '../service/GameService';
 import { claimById, knownClaims } from '../domain/CaseEngine';
@@ -14,6 +14,11 @@ struct MapPage {
   @State mapW: number = 340;
   @State mapH: number = 212;
   @State selected: string = '';
+  @State slot: number = 0;
+  @State actions: number = 3;
+  @State here: Character[] = [];
+  @State readyAccuse: boolean = false;
+  @State keyConfronts: number = 0;
   @State clueCount: number = 0;
   @State claimCount: number = 0;
   @State msg: string = '';
@@ -70,27 +75,64 @@ struct MapPage {
   }
 
   sync(): void {
+    this.slot = this.svc.state.slot;
+    this.actions = this.svc.state.actions;
     this.clueCount = this.svc.state.clues.length;
     this.evidences = EVIDENCES.filter((e: Evidence) => this.svc.state.hasClue(e.id));
     this.known = knownClaims(this.svc.state);
     this.claimCount = this.known.length;
     this.placed = this.svc.state.placed.slice();
     this.conflicts = this.svc.currentConflicts();
+    this.here = this.peopleHere(this.slot, this.selected);
+    this.keyConfronts = this.svc.keyConfronts();
+    this.readyAccuse = this.svc.readyToAccuse();
+  }
+
+  peopleHere(slot: number, roomId: string): Character[] {
+    const result: Character[] = [];
+    if (roomId.length === 0) {
+      return result;
+    }
+    const row = WHERE[slot];
+    if (row === undefined) {
+      return result;
+    }
+    for (let i = 0; i < row.length; i++) {
+      const parts = row[i].split(':');
+      if (parts.length === 2 && parts[1] === roomId) {
+        result.push(charOf(parts[0]));
+      }
+    }
+    return result;
+  }
+
+  selectRoom(roomId: string): void {
+    this.selected = this.selected === roomId ? '' : roomId;
+    this.here = this.peopleHere(this.slot, this.selected);
+    this.msg = '';
+  }
+
+  canAccuseNow(): boolean {
+    return this.readyAccuse || (this.slot === 2 && this.actions === 0);
   }
 
   deathX(): number {
     const room = ROOMS.find((r: Room) => r.id === DEATH_ROOM);
-    return room === undefined ? 84 : room.x + room.w / 2;
+    return room === undefined ? 76 : room.x + room.w * 0.15;
   }
 
   deathY(): number {
     const room = ROOMS.find((r: Room) => r.id === DEATH_ROOM);
-    return room === undefined ? 45 : room.y + room.h / 2;
+    return room === undefined ? 60 : room.y + room.h * 0.55;
   }
 
   async search(): Promise<void> {
     if (this.selected.length === 0) {
       this.msg = '先点地图上的房间。';
+      return;
+    }
+    if (!this.svc.canAct()) {
+      this.msg = '这个时段已经没有行动次数了，先进入下一时段。';
       return;
     }
     const found = await this.svc.searchRoom(this.selected);
@@ -100,6 +142,26 @@ struct MapPage {
       this.msg = `找到：${found.map((e: Evidence) => e.name).join('、')}`;
     }
     this.sync();
+  }
+
+  async advance(): Promise<void> {
+    if (this.slot >= 2) {
+      this.msg = '已经是最后一个时段。';
+      return;
+    }
+    if (this.actions > 0) {
+      const res = await promptAction.showDialog({
+        title: '进入下一时段',
+        message: `本时段还剩 ${this.actions} 次行动，提前进入会作废，确定吗？`,
+        buttons: [{ text: '再想想', color: Ink.textDim }, { text: '进入下一时段', color: Ink.red }]
+      });
+      if (res.index !== 1) {
+        return;
+      }
+    }
+    await this.svc.nextSlot();
+    this.sync();
+    this.msg = `现在是 ${this.slotLabel(this.slot)}。`;
   }
 
   openSaveMenu(mode: number): void {
@@ -146,7 +208,7 @@ struct MapPage {
     const id = this.resolveEvidenceId(present);
     router.pushUrl({
       url: 'pages/TalkPage',
-      params: { who: who, slot: 0, present: id }
+      params: { who: who, slot: this.slot, present: id }
     });
   }
 
@@ -182,6 +244,37 @@ struct MapPage {
       .padding({ left: 8, right: Metrics.pad, top: 6, bottom: 10 })
       .alignItems(VerticalAlign.Center)
 
+      Row() {
+        Text(SLOT_NAMES[this.slot])
+          .fontSize(13)
+          .fontColor(Ink.gold)
+          .fontWeight(FontWeight.Bold)
+        Text(`行动 ${this.actions}/3`)
+          .fontSize(12)
+          .fontColor(this.actions > 0 ? Ink.text : Ink.red)
+          .margin({ left: 12 })
+        Blank()
+        if (this.slot < 2) {
+          Text('进入下一时段')
+            .fontSize(12)
+            .fontColor(Ink.paper)
+            .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+            .borderRadius(14)
+            .backgroundColor(this.actions === 0 ? Ink.red : Ink.panelSoft)
+            .border({ width: 1, color: Ink.line })
+            .onClick(() => {
+              this.advance();
+            })
+        } else {
+          Text('最后时段')
+            .fontSize(12)
+            .fontColor(Ink.textFaint)
+        }
+      }
+      .width('100%')
+      .padding({ left: 4, right: 4, bottom: 8 })
+      .alignItems(VerticalAlign.Center)
+
       Stack() {
         Image($r('app.media.floor1'))
           .width('100%')
@@ -210,10 +303,7 @@ struct MapPage {
           })
           .backgroundColor(this.selected === room.id ? '#33B23A2E' : '#00000000')
           .animation({ duration: 140 })
-          .onClick(() => {
-            this.selected = this.selected === room.id ? '' : room.id;
-            this.msg = '';
-          })
+          .onClick(() => this.selectRoom(room.id))
         }, (room: Room) => room.id)
 
         Stack({ alignContent: Alignment.TopStart }) {
@@ -236,6 +326,7 @@ struct MapPage {
           y: this.mapH * this.deathY() / 100 - 13
         })
         .width(60)
+        .hitTestBehavior(HitTestMode.None)
       }
       .width('100%')
       .aspectRatio(1.6)
@@ -266,35 +357,55 @@ struct MapPage {
       .margin({ top: 6 })
 
       Column() {
-        Text('四名嫌疑人 · 点头像问话，或把下方物证拖到头像上')
+        Text(this.selected.length > 0
+          ? `${this.slotLabel(this.slot)} · 「${roomName(this.selected)}」`
+          : '点地图上的房间，查看这个时段谁在里面')
           .fontSize(11)
           .fontColor(Ink.textFaint)
           .width('100%')
-        Row({ space: 10 }) {
-          ForEach(CHARS, (c: Character) => {
-            Column() {
-              Image(c.avatar)
-                .width(50)
-                .height(50)
-                .borderRadius(25)
-                .backgroundColor(Ink.paper)
-              Text(c.name)
-                .fontSize(11)
-                .fontColor(Ink.text)
-                .margin({ top: 4 })
+        if (this.selected.length > 0) {
+          if (this.here.length === 0) {
+            Text('这里没有人。')
+              .fontSize(12)
+              .fontColor(Ink.textDim)
+              .margin({ top: 8 })
+              .width('100%')
+          } else {
+            Row({ space: 12 }) {
+              ForEach(this.here, (c: Character) => {
+                Column() {
+                  Image(c.avatar)
+                    .width(50)
+                    .height(50)
+                    .borderRadius(25)
+                    .backgroundColor(Ink.paper)
+                  Text(c.name)
+                    .fontSize(11)
+                    .fontColor(Ink.text)
+                    .margin({ top: 4 })
+                  Text('问话')
+                    .fontSize(9)
+                    .fontColor(Ink.gold)
+                }
+                .width(76)
+                .onClick(() => this.openTalk(c.id))
+                .onDrop((event: DragEvent, extraParams?: string) => {
+                  const raw = extraParams === undefined ? '' : extraParams;
+                  const id = this.resolveEvidenceId(raw);
+                  const finalId = id.length > 0 ? id : this.draggingId;
+                  this.openTalk(c.id, finalId);
+                })
+              }, (c: Character) => c.id)
             }
-            .width(76)
-            .onClick(() => this.openTalk(c.id))
-            .onDrop((event: DragEvent, extraParams?: string) => {
-              const raw = extraParams === undefined ? '' : extraParams;
-              const id = this.resolveEvidenceId(raw);
-              const finalId = id.length > 0 ? id : this.draggingId;
-              this.openTalk(c.id, finalId);
-            })
-          }, (c: Character) => c.id)
+            .width('100%')
+            .margin({ top: 8 })
+            Text('点头像问话，或把下方证物拖到头像上')
+              .fontSize(10)
+              .fontColor(Ink.textFaint)
+              .margin({ top: 6 })
+              .width('100%')
+          }
         }
-        .width('100%')
-        .margin({ top: 8 })
 
         if (this.msg.length > 0) {
           Text(this.msg)
@@ -442,7 +553,7 @@ struct MapPage {
                   }, (p: Place) => p.claimId)
                 }
                 .layoutWeight(1)
-                .height(26)
+                .height(20)
                 .margin(1)
                 .borderRadius(6)
                 .border({
@@ -466,6 +577,14 @@ struct MapPage {
             .fontColor(Ink.textFaint)
             .margin({ top: 2 })
             .width('100%')
+          if (this.conflicts.length > 0) {
+            Text('查看矛盾并对质 →')
+              .fontSize(10)
+              .fontColor(Ink.gold)
+              .margin({ top: 2 })
+              .width('100%')
+              .onClick(() => router.pushUrl({ url: 'pages/TimelinePage' }))
+          }
         } else {
           if (this.known.length === 0) {
             Text('还没有问出任何证词。去点嫌疑人的头像问话。')
@@ -523,39 +642,61 @@ struct MapPage {
       .animation({ duration: 140 })
 
       Stack() {
-        Text('我已经知道真相了！！')
-          .fontSize(23)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.clueCount >= ACCUSE_MIN_EVIDENCE ? '#FFF1D6' : Ink.textFaint)
-          .fontStyle(FontStyle.Italic)
-          .letterSpacing(2)
-          .textShadow(this.clueCount >= ACCUSE_MIN_EVIDENCE ? { radius: 8, color: '#5A1510', offsetX: 2, offsetY: 3 } : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 })
-          .width('100%')
-          .textAlign(TextAlign.Center)
-          .padding({ top: 15, bottom: 15 })
+        Column() {
+          Text('我已经知道真相了！！')
+            .fontSize(23)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(this.canAccuseNow() ? '#FFF1D6' : Ink.textFaint)
+            .fontStyle(FontStyle.Italic)
+            .letterSpacing(2)
+            .textShadow(this.canAccuseNow() ? { radius: 8, color: '#5A1510', offsetX: 2, offsetY: 3 } : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 })
+            .width('100%')
+            .textAlign(TextAlign.Center)
+            .padding({ top: 10, bottom: 10 })
+          Text(this.slot === 2 && this.actions === 0 && !this.readyAccuse
+            ? '时间耗尽，只能接受结局'
+            : `证物 ${this.clueCount}/${ACCUSE_MIN_EVIDENCE} · 关键对质 ${this.keyConfronts}/${ACCUSE_MIN_CONFRONTS}`)
+            .fontSize(10)
+            .fontColor(this.canAccuseNow() ? '#FFE8D6' : Ink.textFaint)
+            .width('100%')
+            .textAlign(TextAlign.Center)
+        }
       }
       .width('100%')
       .margin({ top: 10, bottom: 18 })
       .borderRadius(28)
       .linearGradient({
         angle: 90,
-        colors: this.clueCount >= ACCUSE_MIN_EVIDENCE
+        colors: this.canAccuseNow()
           ? [['#5A1510', 0.0], ['#B23A2E', 0.5], ['#5A1510', 1.0]]
           : [['#1C1A19', 0.0], ['#242120', 0.5], ['#1C1A19', 1.0]]
       })
-      .border({ width: 2, color: this.clueCount >= ACCUSE_MIN_EVIDENCE ? Ink.gold : Ink.line })
-      .opacity(this.clueCount >= ACCUSE_MIN_EVIDENCE ? 1 : 0.55)
+      .border({ width: 2, color: this.canAccuseNow() ? Ink.gold : Ink.line })
+      .opacity(this.canAccuseNow() ? 1 : 0.55)
       .animation({ duration: 260 })
       .onClick(() => {
-        if (this.clueCount < ACCUSE_MIN_EVIDENCE) {
+        if (this.readyAccuse) {
+          router.pushUrl({ url: 'pages/AccusePage' });
           return;
         }
-        router.pushUrl({ url: 'pages/AccusePage' });
+        if (this.slot === 2 && this.actions === 0) {
+          this.timeoutEnd();
+        }
       })
     }
     .width('100%')
     .height('100%')
     .padding({ left: 14, right: 14 })
     .backgroundColor(Ink.bg)
+  }
+
+  async timeoutEnd(): Promise<void> {
+    await promptAction.showDialog({
+      title: '天亮了',
+      message: '时间到了，你没能凑出完整的真相。',
+      buttons: [{ text: '结束', color: Ink.red }]
+    });
+    const ending = await this.svc.accuse([]);
+    router.replaceUrl({ url: 'pages/EndingPage', params: { ending: ending } });
   }
 }
