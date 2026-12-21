@@ -89,13 +89,14 @@ export struct GhostBtn {
   build() {
     Text(this.label)
       .fontSize(15)
-      .fontColor(this.usable ? Ink.text : Ink.textFaint)
+      .fontColor(this.usable ? Ink.text : '#9A9085')
       .textAlign(TextAlign.Center)
       .width('100%')
       .height(46)
       .borderRadius(23)
-      .border({ width: 1, color: this.usable ? Ink.line : Ink.panelSoft })
-      .opacity(this.usable ? 1 : 0.55)
+      .backgroundColor(this.usable ? '#00000000' : '#26221F')
+      .border({ width: 1, color: this.usable ? Ink.line : '#4A443E' })
+      .opacity(this.usable ? 1 : 0.9)
       .onClick(() => {
         if (this.usable) {
           this.onTap();
