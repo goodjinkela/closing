@@ -477,8 +477,8 @@ struct MapPage {
                 ForEach(this.evidences, (e: Evidence) => {
                   Column() {
                     Image(e.image)
-                      .width(52)
-                      .height(52)
+                      .width(46)
+                      .height(46)
                       .objectFit(ImageFit.Contain)
                       .onDragStart((event: DragEvent, extraParams?: string) => {
                         this.draggingId = e.id;
@@ -486,15 +486,15 @@ struct MapPage {
                         return info;
                       })
                     Text(e.name)
-                      .fontSize(11)
+                      .fontSize(10)
                       .fontColor(Ink.text)
-                      .margin({ top: 4 })
+                      .margin({ top: 3 })
                     Text(this.slotLabel(e.slot))
-                      .fontSize(9)
+                      .fontSize(8)
                       .fontColor(Ink.textFaint)
                   }
-                  .width(78)
-                  .padding(6)
+                  .width(72)
+                  .padding(5)
                   .borderRadius(Metrics.radiusSmall)
                   .backgroundColor(Ink.panelSoft)
                   .border({ width: 1, color: this.openedEvidence === e.id ? Ink.gold : Ink.line })
@@ -511,13 +511,16 @@ struct MapPage {
             }
             .scrollable(ScrollDirection.Horizontal)
             .scrollBar(BarState.Off)
+            .layoutWeight(1)
             .width('100%')
 
             Text(this.evidenceText())
-              .fontSize(12)
-              .lineHeight(19)
+              .fontSize(11)
+              .lineHeight(16)
               .fontColor(Ink.textDim)
-              .margin({ top: 8 })
+              .margin({ top: 6 })
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%')
           }
         } else if (this.tab === 1) {
@@ -639,6 +642,7 @@ struct MapPage {
       .alignItems(HorizontalAlign.Start)
       .opacity(this.tabFade)
       .translate({ y: this.tabFade === 1 ? 0 : 8 })
+      .clip(true)
       .animation({ duration: 140 })
 
       Stack() {
