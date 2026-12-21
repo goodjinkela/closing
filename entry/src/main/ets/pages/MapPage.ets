@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { promptAction, router } from '@kit.ArkUI';
+import { router } from '@kit.ArkUI';
 import { ACCUSE_MIN_EVIDENCE, CHARS, DEATH_ROOM, EVIDENCES, ROOMS, SLOT_NAMES, VICTIM_AVATAR, charOf, evidenceById, roomName } from '../model/CaseData';
 import { Character, Claim, Conflict, Evidence, Place, Room } from '../model/Types';
 import { GameService } from '../service/GameService';
@@ -102,30 +102,8 @@ struct MapPage {
     this.sync();
   }
 
-  async openSaveMenu(mode: number): Promise<void> {
-    try {
-      const res = await promptAction.showActionMenu({
-        title: mode === 0 ? '存档到哪一格' : '从哪一格读档',
-        buttons: [
-          { text: '存档位 1', color: '#E0C06A' },
-          { text: '存档位 2', color: '#E0C06A' },
-          { text: '存档位 3', color: '#E0C06A' }
-        ]
-      });
-      if (res.index < 0 || res.index > 2) {
-        return;
-      }
-      if (mode === 0) {
-        const ok = await this.svc.manualSave(res.index);
-        this.msg = ok ? `已存档到存档位 ${res.index + 1}` : '存档失败';
-      } else {
-        const ok = await this.svc.manualLoad(res.index);
-        this.sync();
-        this.msg = ok ? `已读取存档位 ${res.index + 1}` : `存档位 ${res.index + 1} 是空的`;
-      }
-    } catch (e) {
-      // 取消菜单不提示
-    }
+  openSaveMenu(mode: number): void {
+    router.pushUrl({ url: 'pages/SavePage', params: { mode: mode } });
   }
 
   claimsIn(slot: number, room: string): Place[] {

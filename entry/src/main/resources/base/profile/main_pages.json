@@ -1,3 +1,3 @@
 {
-  "src": ["pages/Index","pages/IntroPage","pages/GuidePage","pages/MapPage","pages/TalkPage","pages/TimelinePage","pages/CluesPage","pages/AccusePage","pages/EndingPage","pages/GalleryPage"]
+  "src": ["pages/Index","pages/IntroPage","pages/GuidePage","pages/MapPage","pages/SavePage","pages/TalkPage","pages/TimelinePage","pages/CluesPage","pages/AccusePage","pages/EndingPage","pages/GalleryPage"]
 }

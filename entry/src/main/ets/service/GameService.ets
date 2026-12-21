@@ -1,10 +1,10 @@
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
-import { Claim, Evidence, GameState } from '../model/Types';
-import { CLAIMS, EVIDENCES, KILLER, isSilencedBy, presentLine } from '../model/CaseData';
+import { Claim, Ending, Evidence, GameState } from '../model/Types';
+import { CLAIMS, ENDINGS, EVIDENCES, KILLER, isSilencedBy, presentLine } from '../model/CaseData';
 import {
   canAccuse, claimById, confront as doConfront, conflicts, isKnown, judge, place as doPlace,
-  talkFlag, unplace
+  knownClaims, talkFlag, unplace
 } from '../domain/CaseEngine';
 
 const STORE_NAME: string = 'closing_store';
@@ -12,6 +12,27 @@ const KEY_SAVE: string = 'save';
 const KEY_UNLOCKED: string = 'unlocked';
 const KEY_SETTINGS: string = 'settings';
 const KEY_MANUAL_PREFIX: string = 'manual_';
+const KEY_META_PREFIX: string = 'manual_meta_';
+
+export interface ManualSlot {
+  index: number;
+  exists: boolean;
+  savedAt: number;
+  clueCount: number;
+  claimCount: number;
+  placedCount: number;
+  finished: boolean;
+  endingTitle: string;
+}
+
+interface ManualMeta {
+  savedAt: number;
+  clueCount: number;
+  claimCount: number;
+  placedCount: number;
+  finished: boolean;
+  endingTitle: string;
+}
 
 export interface SearchResult {
   ok: boolean;
@@ -83,6 +104,7 @@ export class GameService {
     for (let i = 0; i < 3; i++) {
       if (this.store !== null) {
         await this.store.put(KEY_MANUAL_PREFIX + i, '');
+        await this.store.put(KEY_META_PREFIX + i, '');
       }
     }
     await this.persist();
@@ -93,8 +115,22 @@ export class GameService {
       return false;
     }
     await this.store.put(KEY_MANUAL_PREFIX + index, JSON.stringify(this.state));
+    const meta: ManualMeta = {
+      savedAt: Date.now(),
+      clueCount: this.state.clues.length,
+      claimCount: knownClaims(this.state).length,
+      placedCount: this.state.placed.length,
+      finished: this.state.ending.length > 0,
+      endingTitle: this.endingTitle(this.state.ending)
+    };
+    await this.store.put(KEY_META_PREFIX + index, JSON.stringify(meta));
     await this.store.flush();
     return true;
+  }
+
+  private endingTitle(id: string): string {
+    const found = ENDINGS.find((e: Ending) => e.id === id);
+    return found === undefined ? '' : found.title;
   }
 
   async manualLoad(index: number): Promise<boolean> {
@@ -116,6 +152,58 @@ export class GameService {
     }
     const raw = await this.store.get(KEY_MANUAL_PREFIX + index, '');
     return typeof raw === 'string' && raw.length > 0;
+  }
+
+  async manualDelete(index: number): Promise<void> {
+    if (this.store === null || index < 0 || index > 2) {
+      return;
+    }
+    await this.store.put(KEY_MANUAL_PREFIX + index, '');
+    await this.store.put(KEY_META_PREFIX + index, '');
+    await this.store.flush();
+  }
+
+  async manualSlots(): Promise<ManualSlot[]> {
+    const result: ManualSlot[] = [];
+    for (let i = 0; i < 3; i++) {
+      if (this.store === null) {
+        result.push({ index: i, exists: false, savedAt: 0, clueCount: 0, claimCount: 0, placedCount: 0, finished: false, endingTitle: '' });
+        continue;
+      }
+      const raw = await this.store.get(KEY_MANUAL_PREFIX + i, '');
+      if (typeof raw !== 'string' || raw.length === 0) {
+        result.push({ index: i, exists: false, savedAt: 0, clueCount: 0, claimCount: 0, placedCount: 0, finished: false, endingTitle: '' });
+        continue;
+      }
+      const saved = GameState.parse(raw as string);
+      let meta: ManualMeta = {
+        savedAt: 0,
+        clueCount: saved.clues.length,
+        claimCount: knownClaims(saved).length,
+        placedCount: saved.placed.length,
+        finished: saved.ending.length > 0,
+        endingTitle: this.endingTitle(saved.ending)
+      };
+      const metaRaw = await this.store.get(KEY_META_PREFIX + i, '');
+      if (typeof metaRaw === 'string' && metaRaw.length > 0) {
+        try {
+          meta = JSON.parse(metaRaw as string) as ManualMeta;
+        } catch (e) {
+          // 使用从存档内容推导出的信息
+        }
+      }
+      result.push({
+        index: i,
+        exists: true,
+        savedAt: meta.savedAt,
+        clueCount: meta.clueCount,
+        claimCount: meta.claimCount,
+        placedCount: meta.placedCount,
+        finished: meta.finished,
+        endingTitle: meta.endingTitle
+      });
+    }
+    return result;
   }
 
   canAct(): boolean {
