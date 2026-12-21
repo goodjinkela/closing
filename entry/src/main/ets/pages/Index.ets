@@ -87,15 +87,24 @@ struct Index {
 
         Column() {
           PrimaryBtn({
-            label: this.finished ? '开始新的一夜' : (this.hasSave ? '继续这一夜' : '走进图书馆'),
+            label: this.finished ? '开始新的一夜' : (this.hasSave ? '继续游戏' : '走进图书馆'),
             onTap: () => {
               if (this.hasSave && !this.finished) {
-                router.pushUrl({ url: 'pages/MapPage' });
+                router.pushUrl({ url: 'pages/SavePage', params: { mode: 1, fromHome: true } });
               } else {
                 this.start();
               }
             }
           })
+          if (!this.hasSave || this.finished) {
+            GhostBtn({
+              label: '继续游戏',
+              onTap: () => {
+                router.pushUrl({ url: 'pages/SavePage', params: { mode: 1, fromHome: true } });
+              }
+            })
+            .margin({ top: 10 })
+          }
           if (this.hasSave && !this.finished) {
             GhostBtn({
               label: '重新开始这一夜',

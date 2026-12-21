@@ -7,6 +7,7 @@ import { knownClaims } from '../domain/CaseEngine';
 
 interface SaveParams {
   mode?: number;
+  fromHome?: boolean;
 }
 
 @Entry
@@ -18,11 +19,14 @@ struct SavePage {
   @State currentClues: number = 0;
   @State currentClaims: number = 0;
   @State currentPlaced: number = 0;
+  @State autoExists: boolean = false;
+  @State fromHome: boolean = false;
   private svc: GameService = GameService.get();
 
   async aboutToAppear(): Promise<void> {
     const params = router.getParams() as SaveParams;
     this.mode = params.mode === undefined ? 0 : params.mode;
+    this.fromHome = params.fromHome === true;
     await this.svc.init(getContext(this) as common.UIAbilityContext);
     await this.reload();
     setTimeout(() => {
@@ -35,6 +39,7 @@ struct SavePage {
     this.currentClues = this.svc.state.clues.length;
     this.currentClaims = knownClaims(this.svc.state).length;
     this.currentPlaced = this.svc.state.placed.length;
+    this.autoExists = this.svc.hasSave();
   }
 
   pad(n: number): string {
@@ -87,10 +92,22 @@ struct SavePage {
     const ok = await this.svc.manualLoad(slot.index);
     if (ok) {
       promptAction.showToast({ message: `已读取存档位 ${slot.index + 1}` });
-      router.back();
+      if (this.fromHome) {
+        router.replaceUrl({ url: 'pages/MapPage' });
+      } else {
+        router.back();
+      }
     } else {
       promptAction.showToast({ message: '读取失败' });
     }
+  }
+
+  continueAuto(): void {
+    if (!this.autoExists) {
+      promptAction.showToast({ message: '还没有可继续的进度' });
+      return;
+    }
+    router.replaceUrl({ url: 'pages/MapPage' });
   }
 
   async deleteSlot(slot: ManualSlot): Promise<void> {
@@ -131,6 +148,19 @@ struct SavePage {
             .fontColor(Ink.gold)
         }
         .width('100%')
+        if (this.mode === 1) {
+          Text(this.autoExists ? '继续当前进度' : '还没有可继续的进度')
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.autoExists ? '#FFF6EC' : Ink.textFaint)
+            .textAlign(TextAlign.Center)
+            .width('100%')
+            .height(38)
+            .borderRadius(19)
+            .margin({ top: 10 })
+            .backgroundColor(this.autoExists ? Ink.red : Ink.panelSoft)
+            .onClick(() => this.continueAuto())
+        }
       }
       .width('100%')
       .padding({ left: 14, right: 14, top: 12, bottom: 12 })
