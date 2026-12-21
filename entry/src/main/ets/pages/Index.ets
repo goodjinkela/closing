@@ -33,7 +33,7 @@ struct Index {
 
   async start(): Promise<void> {
     await this.svc.newGame();
-    router.pushUrl({ url: 'pages/GuidePage' });
+    router.pushUrl({ url: 'pages/IntroPage' });
   }
 
   async clearAll(): Promise<void> {
@@ -78,10 +78,6 @@ struct Index {
             .fontColor(Ink.paper)
             .letterSpacing(8)
             .margin({ top: 10 })
-          Text('一夜，五个人，一个不肯开口的真相')
-            .fontSize(13)
-            .fontColor(Ink.textDim)
-            .margin({ top: 12 })
         }
         .alignItems(HorizontalAlign.Start)
         .width('100%')
