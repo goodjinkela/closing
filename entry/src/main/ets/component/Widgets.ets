@@ -6,6 +6,9 @@ export struct Header {
   @Prop title: string = '';
   @Prop sub: string = '';
   @Prop showBack: boolean = true;
+  onBack: () => void = () => {
+    router.back();
+  };
 
   build() {
     Row() {
@@ -16,7 +19,7 @@ export struct Header {
           .width(36)
           .height(44)
           .textAlign(TextAlign.Center)
-          .onClick(() => router.back())
+          .onClick(() => this.onBack())
       }
       Column() {
         Text(this.title)

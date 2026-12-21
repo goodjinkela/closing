@@ -94,7 +94,10 @@ struct EndingPage {
       Column() {
         PrimaryBtn({
           label: '回到首页',
-          onTap: () => router.clear()
+          onTap: () => {
+            router.clear();
+            router.replaceUrl({ url: 'pages/Index' });
+          }
         })
         GhostBtn({
           label: '结局图鉴',

@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { router } from '@kit.ArkUI';
 import { ENDINGS } from '../model/CaseData';
 import { Ending } from '../model/Types';
 import { GameService } from '../service/GameService';
@@ -22,7 +23,17 @@ struct GalleryPage {
 
   build() {
     Column() {
-      Header({ title: '结局图鉴', sub: `已收 ${this.unlocked.length} / ${ENDINGS.length} 个结局` })
+      Header({
+        title: '结局图鉴',
+        sub: `已收 ${this.unlocked.length} / ${ENDINGS.length} 个结局`,
+        onBack: () => {
+          if (Number(router.getLength()) <= 1) {
+            router.replaceUrl({ url: 'pages/Index' });
+          } else {
+            router.back();
+          }
+        }
+      })
 
       Scroll() {
         Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.SpaceBetween }) {
