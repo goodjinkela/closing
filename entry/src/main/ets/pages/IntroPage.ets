@@ -10,22 +10,22 @@ struct IntroPage {
 
   title(): string {
     if (this.page === 0) {
-      return '闭馆之后';
+      return '第一夜';
     }
     if (this.page === 1) {
-      return '为什么是你';
+      return '你的身份';
     }
-    return '一桩命案';
+    return '案件经过';
   }
 
   body(): string {
     if (this.page === 0) {
-      return '新馆开张第一夜，暴雨封住了回城的路。\n\n二十一点闭馆钟响后，馆里只剩下四名借阅者和一位馆长。没有人离开。';
+      return '新馆开馆第一晚，外面下着暴雨。\n\n二十一点闭馆钟响后，馆里只剩下四名借阅者和馆长。雨太大，谁都没有离开。';
     }
     if (this.page === 1) {
-      return '你是这座图书馆穹顶下的守护天使。\n\n别人看不见你，但你看得见每一盏灯、每一扇门、每一个人留下的痕迹。\n\n天亮之前，只有你能把这一夜拼起来。';
+      return '你是守在图书馆里的天使，馆里的人看不见你。\n\n你可以进入每个房间查看东西，也可以听嫌疑人说话。天亮前警察才会来，在那之前只有你能查清这一夜发生了什么。';
     }
-    return '21:00，书库的门被推开。馆长倒在书架旁，胸口插着一把裁纸刀。\n\n23:00 全馆停电，监控黑了十二分钟。\n\n天亮前警察才会赶到。四名嫌疑人：保安、图书管理员、画家、记者。\n\n找出凶手——还有替他补上漏洞的那个人。';
+    return '二十一点，书库的门被推开。馆长倒在书架旁，身边有一把裁纸刀。\n\n二十三点全馆停电，监控缺失了十二分钟。\n\n天亮前警察才会到。四名嫌疑人：保安、图书管理员、画家、记者。\n\n找出凶手，以及帮他补上漏洞的人。';
   }
 
   next(): void {
@@ -38,7 +38,7 @@ struct IntroPage {
         this.page += 1;
         this.fading = false;
       } else {
-        router.replaceUrl({ url: 'pages/MapPage' });
+        router.replaceUrl({ url: 'pages/GuidePage' });
       }
     }, 150);
   }
@@ -57,38 +57,32 @@ struct IntroPage {
   build() {
     Column() {
       Column() {
-        Text('闭 馆 之 后')
-          .fontSize(11)
-          .letterSpacing(3)
-          .fontColor(Ink.gold)
-        Text(this.page === 0 ? '序' : (this.page === 1 ? '你' : '案'))
-          .fontSize(56)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(Ink.paper)
-          .margin({ top: 18 })
+        Row() {
+          Text('闭馆之后')
+            .fontSize(24)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(Ink.paper)
+          Blank()
+          Text(`${this.page + 1} / 3`)
+            .fontSize(12)
+            .fontColor(Ink.textFaint)
+        }
+        .width('100%')
+
         Text(this.title())
-          .fontSize(22)
+          .fontSize(30)
+          .fontWeight(FontWeight.Bold)
           .fontColor(Ink.text)
-          .margin({ top: 10 })
+          .margin({ top: 46 })
+          .width('100%')
+
         Text(this.body())
           .fontSize(15)
           .lineHeight(28)
           .fontColor(Ink.textDim)
-          .margin({ top: 26 })
+          .margin({ top: 18 })
           .width('100%')
           .textAlign(TextAlign.Start)
-
-        Row() {
-          ForEach([0, 1, 2], (i: number) => {
-            Text('')
-              .width(20)
-              .height(3)
-              .borderRadius(2)
-              .backgroundColor(i === this.page ? Ink.gold : Ink.line)
-              .margin({ right: 6 })
-          }, (i: number) => `${i}`)
-        }
-        .margin({ top: 30 })
 
         Blank()
 
@@ -106,7 +100,7 @@ struct IntroPage {
       }
       .width('100%')
       .height('100%')
-      .padding({ left: 28, right: 28, top: 90, bottom: 28 })
+      .padding({ left: 24, right: 24, top: 48, bottom: 28 })
       .alignItems(HorizontalAlign.Start)
       .opacity(this.fading ? 0 : 1)
       .translate({ y: this.fading ? 14 : 0 })
