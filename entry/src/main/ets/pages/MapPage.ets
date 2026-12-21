@@ -1,11 +1,10 @@
 import { common } from '@kit.AbilityKit';
-import { router } from '@kit.ArkUI';
+import { promptAction, router } from '@kit.ArkUI';
 import { ACCUSE_MIN_EVIDENCE, CHARS, DEATH_ROOM, EVIDENCES, ROOMS, SLOT_NAMES, VICTIM_AVATAR, charOf, evidenceById, roomName } from '../model/CaseData';
 import { Character, Claim, Conflict, Evidence, Place, Room } from '../model/Types';
 import { GameService } from '../service/GameService';
 import { claimById, knownClaims } from '../domain/CaseEngine';
 import { Ink, Metrics } from '../common/Theme';
-import { Header } from '../component/Widgets';
 
 const GRID_ROOMS: string[] = ['entrance', 'reading', 'stacks', 'office', 'director', 'art'];
 
@@ -103,6 +102,32 @@ struct MapPage {
     this.sync();
   }
 
+  async openSaveMenu(mode: number): Promise<void> {
+    try {
+      const res = await promptAction.showActionMenu({
+        title: mode === 0 ? '存档到哪一格' : '从哪一格读档',
+        buttons: [
+          { text: '存档位 1', color: '#E0C06A' },
+          { text: '存档位 2', color: '#E0C06A' },
+          { text: '存档位 3', color: '#E0C06A' }
+        ]
+      });
+      if (res.index < 0 || res.index > 2) {
+        return;
+      }
+      if (mode === 0) {
+        const ok = await this.svc.manualSave(res.index);
+        this.msg = ok ? `已存档到存档位 ${res.index + 1}` : '存档失败';
+      } else {
+        const ok = await this.svc.manualLoad(res.index);
+        this.sync();
+        this.msg = ok ? `已读取存档位 ${res.index + 1}` : `存档位 ${res.index + 1} 是空的`;
+      }
+    } catch (e) {
+      // 取消菜单不提示
+    }
+  }
+
   claimsIn(slot: number, room: string): Place[] {
     return this.placed.filter((p: Place) => p.slot === slot && p.room === room);
   }
@@ -149,7 +174,35 @@ struct MapPage {
 
   build() {
     Column() {
-      Header({ title: '闭馆之后', sub: `四名嫌疑人 · 物证 ${this.clueCount} 件 · 证词 ${this.claimCount} 条` })
+      Row() {
+        Text('‹')
+          .fontSize(34)
+          .fontColor(Ink.text)
+          .width(36)
+          .height(44)
+          .textAlign(TextAlign.Center)
+          .onClick(() => router.back())
+        Blank()
+        Row({ space: 8 }) {
+          Text('存档')
+            .fontSize(13)
+            .fontColor(Ink.text)
+            .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+            .borderRadius(18)
+            .border({ width: 1, color: Ink.line })
+            .onClick(() => this.openSaveMenu(0))
+          Text('读档')
+            .fontSize(13)
+            .fontColor(Ink.text)
+            .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+            .borderRadius(18)
+            .border({ width: 1, color: Ink.line })
+            .onClick(() => this.openSaveMenu(1))
+        }
+      }
+      .width('100%')
+      .padding({ left: 8, right: Metrics.pad, top: 6, bottom: 10 })
+      .alignItems(VerticalAlign.Center)
 
       Stack() {
         Image($r('app.media.floor1'))
@@ -273,12 +326,6 @@ struct MapPage {
             .width('100%')
         }
 
-        Text('21:00，馆长被发现死在书库。四名嫌疑人都在馆内——找出凶手，还有那个替他补上漏洞的人。')
-          .fontSize(11)
-          .lineHeight(18)
-          .fontColor(Ink.textDim)
-          .margin({ top: 6 })
-          .width('100%')
       }
       .width('100%')
       .padding(12)

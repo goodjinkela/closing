@@ -11,6 +11,7 @@ const STORE_NAME: string = 'closing_store';
 const KEY_SAVE: string = 'save';
 const KEY_UNLOCKED: string = 'unlocked';
 const KEY_SETTINGS: string = 'settings';
+const KEY_MANUAL_PREFIX: string = 'manual_';
 
 export interface SearchResult {
   ok: boolean;
@@ -79,7 +80,42 @@ export class GameService {
   async clearAll(): Promise<void> {
     this.state = new GameState();
     this.unlocked = [];
+    for (let i = 0; i < 3; i++) {
+      if (this.store !== null) {
+        await this.store.put(KEY_MANUAL_PREFIX + i, '');
+      }
+    }
     await this.persist();
+  }
+
+  async manualSave(index: number): Promise<boolean> {
+    if (this.store === null || index < 0 || index > 2) {
+      return false;
+    }
+    await this.store.put(KEY_MANUAL_PREFIX + index, JSON.stringify(this.state));
+    await this.store.flush();
+    return true;
+  }
+
+  async manualLoad(index: number): Promise<boolean> {
+    if (this.store === null || index < 0 || index > 2) {
+      return false;
+    }
+    const raw = await this.store.get(KEY_MANUAL_PREFIX + index, '');
+    if (typeof raw !== 'string' || raw.length === 0) {
+      return false;
+    }
+    this.state = GameState.parse(raw as string);
+    await this.persist();
+    return true;
+  }
+
+  async manualHas(index: number): Promise<boolean> {
+    if (this.store === null || index < 0 || index > 2) {
+      return false;
+    }
+    const raw = await this.store.get(KEY_MANUAL_PREFIX + index, '');
+    return typeof raw === 'string' && raw.length > 0;
   }
 
   canAct(): boolean {
