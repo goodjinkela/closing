@@ -1,9 +1,9 @@
 import { common } from '@kit.AbilityKit';
 import { router } from '@kit.ArkUI';
-import { charOf, CLAIMS, EVIDENCES, evidenceById, isSilencedBy } from '../model/CaseData';
+import { charOf, CLAIMS, EVIDENCES, claimQuestion, evidenceById, isSilencedBy } from '../model/CaseData';
 import { Claim, Evidence } from '../model/Types';
 import { GameService } from '../service/GameService';
-import { isKnown } from '../domain/CaseEngine';
+import { claimAvailable, isKnown } from '../domain/CaseEngine';
 import { Ink, Metrics } from '../common/Theme';
 import { Header, PrimaryBtn, TagChip } from '../component/Widgets';
 
@@ -19,6 +19,9 @@ struct TalkPage {
   @State who: string = 'guard';
   @State line: string = '';
   @State claims: Claim[] = [];
+  @State questions: Claim[] = [];
+  @State knownIds: string[] = [];
+  @State activeId: string = '';
   @State evidences: Evidence[] = [];
   @State selectedEvidence: string = '';
   @State note: string = '';
@@ -53,10 +56,9 @@ struct TalkPage {
     const params = router.getParams() as TalkParams;
     this.who = params.who;
     await this.svc.init(getContext(this) as common.UIAbilityContext);
-    const res = await this.svc.talk(this.who);
-    this.claims = res.claims;
-    this.evidences = EVIDENCES.filter((e: Evidence) => this.svc.state.hasClue(e.id));
+    this.refresh();
     this.line = charOf(this.who).desc;
+    this.note = '先点下面的问题，他的回答会显示在这里。';
     const present = params.present;
     if (present !== undefined && present.length > 0) {
       await this.present(present);
@@ -75,8 +77,15 @@ struct TalkPage {
   }
 
   async choose(c: Claim): Promise<void> {
-    this.line = c.text;
-    this.note = `${this.slotLabel(c.slot)} · ${c.tag}`;
+    const res = await this.svc.askClaim(c.id);
+    if (res.ok) {
+      this.line = c.text;
+      this.note = `${this.slotLabel(c.slot)} · ${c.tag}`;
+      this.activeId = c.id;
+      this.refresh();
+    } else {
+      this.line = res.message;
+    }
   }
 
   async present(evidenceId: string): Promise<void> {
@@ -88,17 +97,31 @@ struct TalkPage {
     this.line = text;
     const e = evidenceById(id);
     this.note = `出示：${e === undefined ? '证物' : e.name}`;
-    this.silenced = isSilencedBy(this.who, evidenceId);
+    this.silenced = isSilencedBy(this.who, id);
     this.hit = true;
     setTimeout(() => {
       this.hit = false;
     }, 220);
-    const res = await this.svc.talk(this.who);
-    this.claims = res.claims;
+    this.refresh();
   }
 
   refreshKnown(): void {
-    this.claims = CLAIMS.filter((c: Claim) => c.who === this.who && isKnown(this.svc.state, c));
+    this.refresh();
+  }
+
+  refresh(): void {
+    const state = this.svc.state;
+    this.evidences = EVIDENCES.filter((e: Evidence) => state.hasClue(e.id));
+    this.questions = CLAIMS.filter((c: Claim) => {
+      return c.who === this.who && (!c.secret || claimAvailable(state, c));
+    });
+    const known = CLAIMS.filter((c: Claim) => c.who === this.who && isKnown(state, c));
+    this.claims = known;
+    const ids: string[] = [];
+    known.forEach((c: Claim) => {
+      ids.push(c.id);
+    });
+    this.knownIds = ids;
   }
 
   build() {
@@ -165,31 +188,39 @@ struct TalkPage {
             .fontColor(Ink.textFaint)
             .margin({ top: 16 })
             .width('100%')
-          ForEach(this.claims, (c: Claim) => {
-            Column() {
-              Row() {
-                TagChip({ label: c.tag, tone: 0 })
-                Text(this.slotLabel(c.slot))
-                  .fontSize(11)
-                  .fontColor(Ink.inkSoft)
-                  .margin({ left: 8 })
+          ForEach(this.questions, (c: Claim) => {
+            Row() {
+              Column() {
+                Text(claimQuestion(c))
+                  .fontSize(14)
+                  .lineHeight(22)
+                  .fontColor(Ink.ink)
+                  .width('100%')
+                Row() {
+                  TagChip({ label: c.tag, tone: 0 })
+                  Text(this.slotLabel(c.slot))
+                    .fontSize(11)
+                    .fontColor(Ink.inkSoft)
+                    .margin({ left: 8 })
+                }
+                .margin({ top: 6 })
               }
-              Text(c.text)
-                .fontSize(14)
-                .lineHeight(23)
-                .fontColor(Ink.ink)
-                .margin({ top: 5 })
-                .width('100%')
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+              Text(this.knownIds.indexOf(c.id) >= 0 ? '已问' : '问')
+                .fontSize(12)
+                .fontColor(this.knownIds.indexOf(c.id) >= 0 ? Ink.textFaint : Ink.gold)
+                .margin({ left: 10 })
             }
             .padding(11)
             .borderRadius(Metrics.radiusSmall)
-            .backgroundColor(Ink.paper)
+            .backgroundColor(this.activeId === c.id ? '#EFE5D2' : Ink.paper)
             .margin({ top: 8 })
             .onClick(() => this.choose(c))
           }, (c: Claim) => c.id)
 
-          if (this.claims.length === 0) {
-            Text('他没有说出新的东西。')
+          if (this.questions.length === 0) {
+            Text('他没有什么可说的。')
               .fontSize(13)
               .fontColor(Ink.textFaint)
               .margin({ top: 10 })

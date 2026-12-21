@@ -29,8 +29,16 @@ export function talkFlag(who: string, slot: number): string {
   return `talk:${who}:${slot}`;
 }
 
+export function askFlag(claimId: string): string {
+  return `ask:${claimId}`;
+}
+
+export function claimAvailable(state: GameState, claim: Claim): boolean {
+  return needSatisfied(state, claim.need);
+}
+
 export function isKnown(state: GameState, claim: Claim): boolean {
-  if (!state.hasFlag(talkFlag(claim.who, claim.slot))) {
+  if (!state.hasFlag(askFlag(claim.id))) {
     return false;
   }
   return needSatisfied(state, claim.need);

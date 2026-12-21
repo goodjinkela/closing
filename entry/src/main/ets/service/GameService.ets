@@ -3,8 +3,8 @@ import { preferences } from '@kit.ArkData';
 import { Claim, Ending, Evidence, GameState } from '../model/Types';
 import { CLAIMS, ENDINGS, EVIDENCES, KILLER, isSilencedBy, presentLine } from '../model/CaseData';
 import {
-  canAccuse, claimById, confront as doConfront, conflicts, isKnown, judge, place as doPlace,
-  knownClaims, talkFlag, unplace
+  askFlag, canAccuse, claimAvailable, claimById, confront as doConfront, conflicts, isKnown, judge,
+  place as doPlace, knownClaims, unplace
 } from '../domain/CaseEngine';
 
 const STORE_NAME: string = 'closing_store';
@@ -232,16 +232,25 @@ export class GameService {
   }
 
   async talk(who: string): Promise<TalkResult> {
-    const claims = CLAIMS.filter((c: Claim) => c.who === who);
-    for (let s = 0; s < 3; s++) {
-      const flag = talkFlag(who, s);
-      if (!this.state.hasFlag(flag)) {
-        this.state.flags.push(flag);
-      }
+    const known = CLAIMS.filter((c: Claim) => c.who === who && isKnown(this.state, c));
+    return { ok: true, message: '', claims: known };
+  }
+
+  async askClaim(claimId: string): Promise<TalkResult> {
+    const claim = CLAIMS.find((c: Claim) => c.id === claimId);
+    if (claim === undefined) {
+      return { ok: false, message: '没有这条线索。', claims: [] };
     }
-    await this.persist();
-    const known = claims.filter((c: Claim) => isKnown(this.state, c));
-    return { ok: true, message: '记下了对话。', claims: known };
+    if (!claimAvailable(this.state, claim)) {
+      return { ok: false, message: '他还不会回答这个问题。', claims: [] };
+    }
+    const flag = askFlag(claim.id);
+    if (!this.state.hasFlag(flag)) {
+      this.state.flags.push(flag);
+      await this.persist();
+    }
+    const known = CLAIMS.filter((c: Claim) => c.who === claim.who && isKnown(this.state, c));
+    return { ok: true, message: '', claims: known };
   }
 
   async presentEvidence(who: string, evidenceId: string): Promise<string> {

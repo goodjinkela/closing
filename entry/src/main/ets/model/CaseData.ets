@@ -263,3 +263,19 @@ export function talkLine(who: string, slot: number): string {
   ];
   return index >= 0 ? lines[index][slot] : '';
 }
+
+export function claimQuestion(claim: Claim): string {
+  const questions: string[] = [
+    '21:00 闭馆后，你在哪里？',
+    '23:00 停电时，你在哪里？',
+    '01:00 发现遗体时，你在做什么？',
+    '……你刚才说的，都是真的吗？'
+  ];
+  if (claim.id === 'g4') {
+    return questions[3];
+  }
+  if (claim.slot >= 0 && claim.slot < 3) {
+    return questions[claim.slot];
+  }
+  return '关于这件事，你知道什么？';
+}
