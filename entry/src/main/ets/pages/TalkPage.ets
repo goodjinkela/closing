@@ -277,10 +277,14 @@ struct TalkPage {
                     .width(40)
                     .height(40)
                     .objectFit(ImageFit.Contain)
+                    .draggable(true)
                     .onDragStart((event: DragEvent, extraParams?: string) => {
                       this.draggingId = e.id;
                       const info: DragItemInfo = { extraInfo: e.id };
                       return info;
+                    })
+                    .onDragEnd(() => {
+                      this.draggingId = '';
                     })
                   Text(e.name)
                     .fontSize(10)
@@ -296,10 +300,14 @@ struct TalkPage {
                   this.selectedEvidence = e.id;
                   this.present(e.id);
                 })
+                .draggable(true)
                 .onDragStart((event: DragEvent, extraParams?: string) => {
                   this.draggingId = e.id;
                   const info: DragItemInfo = { extraInfo: e.id };
                   return info;
+                })
+                .onDragEnd(() => {
+                  this.draggingId = '';
                 })
               }, (e: Evidence) => e.id)
             }

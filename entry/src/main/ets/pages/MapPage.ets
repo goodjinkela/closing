@@ -27,6 +27,7 @@ struct MapPage {
   @State selectedClaim: string = '';
   @State openedEvidence: string = '';
   @State draggingId: string = '';
+  @State pickedEvidence: string = '';
   @State tabFade: number = 1;
   private svc: GameService = GameService.get();
 
@@ -382,12 +383,21 @@ struct MapPage {
                     .fontColor(Ink.gold)
                 }
                 .width(76)
-                .onClick(() => this.openTalk(c.id))
+                .onClick(() => {
+                  if (this.pickedEvidence.length > 0) {
+                    const id = this.pickedEvidence;
+                    this.pickedEvidence = '';
+                    this.openTalk(c.id, id);
+                  } else {
+                    this.openTalk(c.id);
+                  }
+                })
                 .onDrop((event: DragEvent, extraParams?: string) => {
                   const raw = extraParams === undefined ? '' : extraParams;
                   const id = this.resolveEvidenceId(raw);
                   const finalId = id.length > 0 ? id : this.draggingId;
                   this.openTalk(c.id, finalId);
+                  this.pickedEvidence = '';
                 })
               }, (c: Character) => c.id)
             }
@@ -474,10 +484,14 @@ struct MapPage {
                       .width(46)
                       .height(46)
                       .objectFit(ImageFit.Contain)
+                      .draggable(true)
                       .onDragStart((event: DragEvent, extraParams?: string) => {
                         this.draggingId = e.id;
                         const info: DragItemInfo = { extraInfo: e.id };
                         return info;
+                      })
+                      .onDragEnd(() => {
+                        this.draggingId = '';
                       })
                     Text(e.name)
                       .fontSize(10)
@@ -494,11 +508,16 @@ struct MapPage {
                   .border({ width: 1, color: this.openedEvidence === e.id ? Ink.gold : Ink.line })
                   .onClick(() => {
                     this.openedEvidence = e.id;
+                    this.pickedEvidence = e.id;
                   })
+                  .draggable(true)
                   .onDragStart((event: DragEvent, extraParams?: string) => {
                     this.draggingId = e.id;
                     const info: DragItemInfo = { extraInfo: e.id };
                     return info;
+                  })
+                  .onDragEnd(() => {
+                    this.draggingId = '';
                   })
                 }, (e: Evidence) => e.id)
               }
