@@ -180,10 +180,10 @@ export function truthNarration(reason: string): string {
 
 export function rebuttalLine(who: string): string {
   if (who === 'guard') {
-    return '我整晚都守在入口，手电没离开过我。你凭什么说我去过书库？';
+    return '我整晚都守在入口，手电没离开过我。';
   }
   if (who === 'librarian') {
-    return '我一直在图书管理员室，监控坏了跟我有什么关系？';
+    return '我一直在图书管理员室，监控坏了跟我没关系。';
   }
   if (who === 'painter') {
     return '我只是来查画册的，闭馆后就没进过书库。';
@@ -217,15 +217,15 @@ export function presentLine(who: string, evidenceId: string): string {
   }
   const evName = evidenceName(evidenceId);
   if (who === 'guard') {
-    return `保安把${evName}拿在手里看了看，又放回去：「你拿这个来问我？」`;
+    return `保安把${evName}拿在手里看了看，又放回去，说这个他没怎么见过。`;
   }
   if (who === 'librarian') {
-    return `图书管理员扫了一眼${evName}，语气很轻：「这个我见是见过。你想问什么？」`;
+    return `图书管理员扫了一眼${evName}，语气很轻，说这个她见是见过。`;
   }
   if (who === 'painter') {
-    return `画家歪了歪头，看着${evName}：「画册里可没有这个。你是从哪儿找到的？」`;
+    return `画家歪了歪头，看着${evName}，说画册里可没有这个。`;
   }
-  return `记者凑近看了看${evName}：「这东西，你是从哪儿找到的？」`;
+  return `记者凑近看了看${evName}，说这东西他有点印象。`;
 }
 
 // 每个时段，每个人在哪（保留给旧页面兼容）

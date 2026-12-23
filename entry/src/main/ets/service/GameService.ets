@@ -327,10 +327,10 @@ export class GameService {
     return keyConfrontCount(this.state);
   }
 
-  async accuse(ids: string[]): Promise<string> {
-    const ending = judge(ids);
+  async accuse(ids: string[], evidenceIds?: string[]): Promise<string> {
+    const ending = judge(ids, evidenceIds);
     this.state.accused = ids.join(',');
-    this.state.reason = '';
+    this.state.reason = evidenceIds === undefined ? '' : evidenceIds.join(',');
     this.state.ending = ending;
     if (this.unlocked.indexOf(ending) < 0) {
       this.unlocked.push(ending);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@ohos/hypium';
-import { CLAIMS, EVIDENCES, ENDINGS, isSilencedBy, presentLine } from '../../../main/ets/model/CaseData';
+import { CLAIMS, EVIDENCES, ENDINGS, isSilencedBy, presentLine, rebuttalLine } from '../../../main/ets/model/CaseData';
 import { canAccuse, conflicts, judge, keyConfrontCount, place } from '../../../main/ets/domain/CaseEngine';
 import { GameState } from '../../../main/ets/model/Types';
 
@@ -64,6 +64,17 @@ export default function caseEngineTest() {
       const line = presentLine('painter', 'e_cctv');
       expect(line.indexOf('脸上没有变化')).assertEqual(-1);
       expect(line.indexOf('监控主机') >= 0).assertTrue();
+      expect(line.indexOf('？')).assertEqual(-1);
+      expect(rebuttalLine('guard').indexOf('？')).assertEqual(-1);
+      expect(rebuttalLine('librarian').indexOf('？')).assertEqual(-1);
+    });
+
+    it('按选择顺序与关键证物判断结局', 0, () => {
+      expect(judge(['guard', 'librarian'], ['e_torch', 'e_cctv'])).assertEqual('truth');
+      expect(judge(['librarian', 'guard'], ['e_cctv', 'e_torch'])).assertEqual('bad');
+      expect(judge(['guard'], ['e_torch'])).assertEqual('normal_a');
+      expect(judge(['librarian'], ['e_cctv'])).assertEqual('normal_b');
+      expect(judge(['guard', 'librarian'], ['e_cctv', 'e_torch'])).assertEqual('bad');
     });
   });
 }

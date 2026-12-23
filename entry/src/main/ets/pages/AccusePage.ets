@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { router, promptAction } from '@kit.ArkUI';
-import { ACCUSE_MIN_EVIDENCE, CHARS, EVIDENCES, charOf, evidenceById, isSilencedBy, keyEvidence, rebuttalLine } from '../model/CaseData';
+import { CHARS, EVIDENCES, charOf, evidenceById } from '../model/CaseData';
 import { Character, Evidence } from '../model/Types';
 import { GameService } from '../service/GameService';
 import { Ink, Metrics } from '../common/Theme';
@@ -10,121 +10,145 @@ import { Header, PrimaryBtn } from '../component/Widgets';
 @Component
 struct AccusePage {
   @State selected: string[] = [];
-  @State activeWho: string = '';
-  @State silenced: string[] = [];
+  @State evidenceSlots: string[] = [];
   @State evidences: Evidence[] = [];
-  @State reply: string = '';
-  @State note: string = '';
   @State busy: boolean = false;
-  @State hitId: string = '';
   @State ready: boolean = false;
   private svc: GameService = GameService.get();
 
   async aboutToAppear(): Promise<void> {
     await this.svc.init(getContext(this) as common.UIAbilityContext);
     this.evidences = EVIDENCES.filter((e: Evidence) => this.svc.state.hasClue(e.id));
-      if (!(this.svc.state.slot === 2 && this.svc.state.actions === 0)) {
-        router.back();
-        return;
-      }
+    if (!(this.svc.state.slot === 2 && this.svc.state.actions === 0)) {
+      router.back();
+      return;
+    }
     this.ready = true;
-  }
-
-  isActive(id: string): boolean {
-    return this.activeWho === id && !this.has(this.silenced, id);
   }
 
   has(list: string[], id: string): boolean {
     return list.indexOf(id) >= 0;
   }
 
+  makeSlots(count: number): string[] {
+    const slots: string[] = [];
+    for (let i = 0; i < count; i++) {
+      slots.push('');
+    }
+    return slots;
+  }
+
   toggle(c: Character): void {
     const id = c.id;
     if (this.has(this.selected, id)) {
-      this.selected = this.selected.filter((x: string) => x !== id);
-      this.silenced = this.silenced.filter((x: string) => x !== id);
-      if (this.activeWho === id) {
-        this.activeWho = this.selected.length > 0 ? this.selected[0] : '';
-      }
+      const remaining = this.selected.filter((x: string) => x !== id);
+      this.selected = remaining;
+      this.evidenceSlots = this.makeSlots(remaining.length);
     } else {
       if (this.selected.length >= 2) {
-        promptAction.showToast({ message: '最多指认两个人：凶手和共犯', duration: 1600 });
+        promptAction.showToast({ message: '最多指认两人：主谋和帮凶', duration: 1600 });
         return;
       }
       this.selected = this.selected.concat([id]);
-      this.activeWho = id;
-      this.reply = '';
-      this.note = '';
+      this.evidenceSlots = this.makeSlots(this.selected.length);
     }
   }
 
-  avatarFor(c: Character): Resource {
-    if (c.id === 'guard' && this.has(this.silenced, 'guard')) {
-      return $r('app.media.av_killer');
+  roleOf(index: number): string {
+    if (this.selected.length === 1) {
+      return '嫌疑人';
     }
-    return c.avatar;
+    return index === 0 ? '主谋' : '帮凶';
   }
 
-  async present(evidenceId: string): Promise<void> {
-    if (this.activeWho.length === 0) {
-      promptAction.showToast({ message: '先选一个正在反驳的人', duration: 1600 });
+  fillSlot(evidenceId: string): void {
+    if (this.selected.length === 0) {
+      promptAction.showToast({ message: '先选出主谋和帮凶', duration: 1600 });
       return;
     }
-    const target = this.activeWho;
-    this.hitId = target;
-    setTimeout(() => {
-      this.hitId = '';
-    }, 220);
-    const text = await this.svc.presentEvidence(target, evidenceId);
-    this.reply = text;
-    const e = evidenceById(evidenceId);
-    this.note = `向${charOf(this.activeWho).name}出示：${e === undefined ? '证物' : e.name}`;
-    if (isSilencedBy(this.activeWho, evidenceId)) {
-      if (!this.has(this.silenced, this.activeWho)) {
-        this.silenced = this.silenced.concat([this.activeWho]);
-      }
-      const next = this.selected.find((x: string) => !this.has(this.silenced, x));
-      if (next !== undefined) {
-        this.activeWho = next;
-      }
-    } else {
-      this.reply = `「${text}」`;
+    if (this.has(this.evidenceSlots, evidenceId)) {
+      promptAction.showToast({ message: '这件证物已经放进去了', duration: 1600 });
+      return;
     }
+    const idx = this.evidenceSlots.indexOf('');
+    if (idx < 0) {
+      promptAction.showToast({ message: '空位已满，点击已填的证物可以清除', duration: 1600 });
+      return;
+    }
+    const slots = this.evidenceSlots.slice();
+    slots[idx] = evidenceId;
+    this.evidenceSlots = slots;
   }
 
-  allSilencedSelected(): boolean {
-    if (this.selected.length === 0) {
+  clearSlot(index: number): void {
+    if (index < 0 || index >= this.evidenceSlots.length) {
+      return;
+    }
+    if (this.evidenceSlots[index].length === 0) {
+      return;
+    }
+    const slots = this.evidenceSlots.slice();
+    slots[index] = '';
+    this.evidenceSlots = slots;
+  }
+
+  slotEvidence(index: number): Evidence | undefined {
+    if (index < 0 || index >= this.evidenceSlots.length) {
+      return undefined;
+    }
+    const id = this.evidenceSlots[index];
+    if (id.length === 0) {
+      return undefined;
+    }
+    return evidenceById(id);
+  }
+
+  slotImage(index: number): Resource {
+    const e = this.slotEvidence(index);
+    return e === undefined ? $r('app.media.av_killer') : e.image;
+  }
+
+  slotName(index: number): string {
+    const e = this.slotEvidence(index);
+    return e === undefined ? '' : e.name;
+  }
+
+  slotRole(index: number): string {
+    if (this.selected.length <= 1) {
+      return '关键证物';
+    }
+    return index === 0 ? '主谋的关键证物' : '帮凶的关键证物';
+  }
+
+  allEvidencePlaced(): boolean {
+    if (this.selected.length === 0 || this.evidenceSlots.length !== this.selected.length) {
       return false;
     }
-    for (let i = 0; i < this.selected.length; i++) {
-      if (!this.has(this.silenced, this.selected[i])) {
+    for (let i = 0; i < this.evidenceSlots.length; i++) {
+      if (this.evidenceSlots[i].length === 0) {
         return false;
       }
     }
     return true;
   }
 
-  selectedHasInnocent(): boolean {
-    return this.has(this.selected, 'painter') || this.has(this.selected, 'reporter');
-  }
-
   async submit(): Promise<void> {
     if (this.selected.length === 0 || this.busy) {
       return;
     }
-    if (!this.selectedHasInnocent() && !this.allSilencedSelected()) {
-      promptAction.showToast({ message: '他们还在反驳，先出示关键证物让他们无话可说', duration: 1800 });
+    if (!this.allEvidencePlaced()) {
+      promptAction.showToast({ message: '先把关键证物放进下方的空位', duration: 1600 });
       return;
     }
     this.busy = true;
-    const ending = await this.svc.accuse(this.selected);
+    const ending = await this.svc.accuse(this.selected, this.evidenceSlots);
     this.busy = false;
     router.replaceUrl({ url: 'pages/EndingPage', params: { ending: ending } });
   }
 
   build() {
     Column() {
-      Header({ title: '指认', sub: '选出凶手与共犯，再出示证物让他们无话可说' })
+      Header({ title: '指认', sub: '先选主谋与帮凶，再填入关键证物' })
 
       Scroll() {
         Column() {
@@ -135,25 +159,23 @@ struct AccusePage {
           Flex({ wrap: FlexWrap.Wrap }) {
             ForEach(CHARS, (c: Character) => {
               Column() {
-                Image(this.avatarFor(c))
+                Image(c.avatar)
                   .width(64)
                   .height(64)
                   .borderRadius(32)
                   .border({
                     width: 2,
-                    color: this.activeWho === c.id ? Ink.gold : (this.has(this.selected, c.id) ? Ink.red : '#00000000')
+                    color: this.has(this.selected, c.id) ? Ink.red : '#00000000'
                   })
                   .opacity(this.selected.length === 0 || this.has(this.selected, c.id) ? 1 : 0.45)
-                  .scale({ x: this.hitId === c.id ? 1.12 : 1, y: this.hitId === c.id ? 1.12 : 1 })
-                  .animation({ duration: 170 })
                 Text(c.name)
                   .fontSize(11)
                   .fontColor(this.has(this.selected, c.id) ? Ink.gold : Ink.textDim)
                   .margin({ top: 5 })
                 if (this.has(this.selected, c.id)) {
-                  Text(this.has(this.silenced, c.id) ? '无话可说' : '反驳中')
+                  Text(this.roleOf(this.selected.indexOf(c.id)))
                     .fontSize(9)
-                    .fontColor(this.has(this.silenced, c.id) ? Ink.gold : Ink.red)
+                    .fontColor(this.selected.indexOf(c.id) === 0 ? Ink.gold : Ink.red)
                 }
               }
               .width('25%')
@@ -163,126 +185,144 @@ struct AccusePage {
           }
           .width('100%')
 
-          Text('最多选两人。只选一人也能指认，但结局会不一样。')
+          Text('最多选两人：第一个是主谋，第二个是帮凶。只选一人也能指认，但结局会不一样。')
             .fontSize(11)
             .fontColor(Ink.textFaint)
             .margin({ top: 8 })
             .width('100%')
 
           if (this.selected.length > 0) {
-            Text('他们的反驳')
-              .fontSize(11)
-              .fontColor(Ink.textFaint)
-              .margin({ top: 20 })
-              .width('100%')
-            ForEach(this.selected, (id: string) => {
-              Column() {
-                Row() {
-                  Image(this.avatarFor(charOf(id)))
-                    .width(40)
-                    .height(40)
-                    .borderRadius(20)
-                    .backgroundColor(Ink.paper)
-                    .scale({ x: this.hitId === id ? 1.12 : 1, y: this.hitId === id ? 1.12 : 1 })
-                    .animation({ duration: 170 })
-                  Column() {
-                    Row() {
-                      Text(charOf(id).name)
-                        .fontSize(13)
-                        .fontColor(Ink.text)
-                      Text(this.has(this.silenced, id) ? ' · 无话可说' : ' · 反驳')
-                        .fontSize(11)
-                        .fontColor(this.has(this.silenced, id) ? Ink.gold : Ink.red)
-                    }
-                    Text(rebuttalLine(id))
-                      .fontSize(12)
-                      .lineHeight(20)
-                      .fontColor(Ink.textDim)
-                      .margin({ top: 3 })
-                      .width('100%')
-                  }
-                  .layoutWeight(1)
-                  .alignItems(HorizontalAlign.Start)
-                  .margin({ left: 10 })
-                }
-                .width('100%')
-              }
-              .padding(11)
-              .margin({ top: 8 })
-              .borderRadius(Metrics.radiusSmall)
-              .backgroundColor(this.isActive(id) ? Ink.panelSoft : Ink.panel)
-              .border({ width: 1, color: this.isActive(id) ? Ink.gold : Ink.line })
-              .animation({ duration: 180 })
-              .onClick(() => {
-                if (!this.has(this.silenced, id)) {
-                  this.activeWho = id;
-                  this.reply = '';
-                  this.note = '';
-                }
-              })
-            }, (id: string) => id)
-
-            if (this.reply.length > 0) {
-              Text(this.reply)
-                .fontSize(13)
-                .lineHeight(22)
-                .fontColor(Ink.text)
-                .margin({ top: 10 })
-                .width('100%')
-                .padding(11)
-                .borderRadius(Metrics.radiusSmall)
-                .backgroundColor(Ink.panelSoft)
-            }
-            if (this.note.length > 0) {
-              Text(this.note)
-                .fontSize(11)
-                .fontColor(Ink.gold)
-                .margin({ top: 6 })
-                .width('100%')
-            }
-
-            Text(this.activeWho.length > 0 ? `向${charOf(this.activeWho).name}出示证物` : '选择一位正在反驳的人')
+            Text('你的指认')
               .fontSize(11)
               .fontColor(Ink.textFaint)
               .margin({ top: 18 })
               .width('100%')
-            if (this.evidences.length === 0) {
-              Text('还没有找到任何证物。')
-                .fontSize(12)
-                .fontColor(Ink.textFaint)
-                .margin({ top: 8 })
-                .width('100%')
-            } else {
-              Scroll() {
-                Row({ space: 8 }) {
-                  ForEach(this.evidences, (e: Evidence) => {
-                    Column() {
-                      Image(e.image)
-                        .width(48)
-                        .height(48)
-                        .objectFit(ImageFit.Contain)
-                      Text(e.name)
-                        .fontSize(10)
-                        .fontColor(Ink.text)
-                        .margin({ top: 3 })
-                    }
-                    .width(72)
-                    .padding(6)
-                    .borderRadius(Metrics.radiusSmall)
-                    .backgroundColor(Ink.panel)
-                    .border({ width: 1, color: Ink.line })
-                    .onClick(() => this.present(e.id))
-                  }, (e: Evidence) => e.id)
+            Row({ space: 10 }) {
+              ForEach(this.selected, (id: string, index: number) => {
+                Row() {
+                  Image(charOf(id).avatar)
+                    .width(36)
+                    .height(36)
+                    .borderRadius(18)
+                    .backgroundColor(Ink.paper)
+                  Column() {
+                    Text(charOf(id).name)
+                      .fontSize(12)
+                      .fontColor(Ink.text)
+                    Text(this.roleOf(index))
+                      .fontSize(9)
+                      .fontColor(index === 0 ? Ink.gold : Ink.red)
+                      .margin({ top: 2 })
+                  }
+                  .alignItems(HorizontalAlign.Start)
+                  .margin({ left: 8 })
                 }
-              }
-              .scrollable(ScrollDirection.Horizontal)
-              .scrollBar(BarState.Off)
-              .width('100%')
+                .padding(10)
+                .borderRadius(Metrics.radiusSmall)
+                .backgroundColor(Ink.panel)
+                .border({ width: 1, color: Ink.line })
+              }, (id: string) => id)
             }
+            .width('100%')
+          }
+
+          Text('关键证物')
+            .fontSize(11)
+            .fontColor(Ink.textFaint)
+            .margin({ top: 20 })
+            .width('100%')
+          if (this.evidences.length === 0) {
+            Text('还没有找到任何证物。')
+              .fontSize(12)
+              .fontColor(Ink.textFaint)
+              .margin({ top: 8 })
+              .width('100%')
+          } else {
+            Scroll() {
+              Row({ space: 8 }) {
+                ForEach(this.evidences, (e: Evidence) => {
+                  Column() {
+                    Image(e.image)
+                      .width(48)
+                      .height(48)
+                      .objectFit(ImageFit.Contain)
+                    Text(e.name)
+                      .fontSize(10)
+                      .fontColor(Ink.text)
+                      .margin({ top: 3 })
+                  }
+                  .width(78)
+                  .padding(6)
+                  .borderRadius(Metrics.radiusSmall)
+                  .backgroundColor(Ink.panel)
+                  .border({
+                    width: 1,
+                    color: this.has(this.evidenceSlots, e.id) ? Ink.gold : Ink.line
+                  })
+                  .opacity(this.has(this.evidenceSlots, e.id) ? 0.55 : 1)
+                  .onClick(() => this.fillSlot(e.id))
+                }, (e: Evidence) => e.id)
+              }
+            }
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
+            .width('100%')
+            .margin({ top: 8 })
+          }
+
+          if (this.selected.length > 0) {
+            Text('把关键证物填进下方的空位')
+              .fontSize(11)
+              .fontColor(Ink.textFaint)
+              .margin({ top: 18 })
+              .width('100%')
+            Row({ space: 12 }) {
+              ForEach(this.evidenceSlots, (eid: string, index: number) => {
+                Column() {
+                  if (this.slotEvidence(index) !== undefined) {
+                    Image(this.slotImage(index))
+                      .width(46)
+                      .height(46)
+                      .objectFit(ImageFit.Contain)
+                    Text(this.slotName(index))
+                      .fontSize(10)
+                      .fontColor(Ink.gold)
+                      .margin({ top: 4 })
+                  } else {
+                    Text('空')
+                      .fontSize(20)
+                      .fontColor(Ink.textFaint)
+                    Text(this.slotRole(index))
+                      .fontSize(9)
+                      .fontColor(Ink.textDim)
+                      .margin({ top: 4 })
+                  }
+                }
+                .width(118)
+                .height(118)
+                .justifyContent(FlexAlign.Center)
+                .borderRadius(Metrics.radiusSmall)
+                .backgroundColor(Ink.panel)
+                .border({
+                  width: 1,
+                  color: this.slotEvidence(index) !== undefined ? Ink.gold : Ink.line,
+                  style: BorderStyle.Dashed
+                })
+                .onClick(() => this.clearSlot(index))
+              }, (eid: string, index: number) => `${index}-${eid}`)
+            }
+            .width('100%')
+            .margin({ top: 10 })
+
+            Text(this.allEvidencePlaced() ? '关键证物已填好，可以得出结论' : '点击上方证物，依次填入空位；点击已填证物可清除')
+              .fontSize(11)
+              .fontColor(this.allEvidencePlaced() ? Ink.gold : Ink.textFaint)
+              .margin({ top: 6 })
+              .width('100%')
           }
         }
         .width('100%')
-        .height('100%')
+        .constraintSize({ minHeight: '100%' })
         .padding({ left: Metrics.pad, right: Metrics.pad, bottom: 20 })
         .alignItems(HorizontalAlign.Start)
         .justifyContent(FlexAlign.Start)
@@ -295,7 +335,7 @@ struct AccusePage {
 
       PrimaryBtn({
         label: '说出你的结论',
-        usable: this.selected.length > 0,
+        usable: this.allEvidencePlaced(),
         onTap: () => this.submit()
       })
       .margin({ left: Metrics.pad, right: Metrics.pad, bottom: 14 })

@@ -1,4 +1,4 @@
-import { ACCUSE_MIN_CONFRONTS, ACCUSE_MIN_EVIDENCE, CLAIMS, EVIDENCES, KILLER, ACCOMPLICE, KEY_CONFLICTS } from '../model/CaseData';
+import { ACCUSE_MIN_CONFRONTS, ACCUSE_MIN_EVIDENCE, CLAIMS, EVIDENCES, KILLER, ACCOMPLICE, KEY_CONFLICTS, isSilencedBy } from '../model/CaseData';
 import { Claim, Conflict, Evidence, GameState, Place } from '../model/Types';
 
 export function claimById(id: string): Claim | undefined {
@@ -201,17 +201,50 @@ export function confront(state: GameState, conflictId: string): string {
   return '你把这条矛盾摆在他面前，他没有立刻回答。';
 }
 
-export function judge(ids: string[]): string {
-  if (ids.indexOf('painter') >= 0 || ids.indexOf('reporter') >= 0) {
+export function judge(ids: string[], evidenceIds?: string[]): string {
+  if (evidenceIds === undefined) {
+    if (ids.indexOf('painter') >= 0 || ids.indexOf('reporter') >= 0) {
+      return 'bad';
+    }
+    if (ids.indexOf(KILLER) >= 0 && ids.indexOf(ACCOMPLICE) >= 0) {
+      return 'truth';
+    }
+    if (ids.indexOf(KILLER) >= 0) {
+      return 'normal_a';
+    }
+    if (ids.indexOf(ACCOMPLICE) >= 0) {
+      return 'normal_b';
+    }
     return 'bad';
   }
-  if (ids.indexOf(KILLER) >= 0 && ids.indexOf(ACCOMPLICE) >= 0) {
+  if (ids.length === 0) {
+    return 'bad';
+  }
+  if (ids.length === 1) {
+    const who = ids[0];
+    const e = evidenceIds.length > 0 ? evidenceIds[0] : '';
+    if (who === KILLER) {
+      return isSilencedBy(who, e) ? 'normal_a' : 'bad';
+    }
+    if (who === ACCOMPLICE) {
+      return isSilencedBy(who, e) ? 'normal_b' : 'bad';
+    }
+    return 'bad';
+  }
+  const main = ids[0];
+  const accomplice = ids[1];
+  if (main !== KILLER || accomplice !== ACCOMPLICE) {
+    return 'bad';
+  }
+  const mainOk = evidenceIds.length > 0 && isSilencedBy(main, evidenceIds[0]);
+  const acOk = evidenceIds.length > 1 && isSilencedBy(accomplice, evidenceIds[1]);
+  if (mainOk && acOk) {
     return 'truth';
   }
-  if (ids.indexOf(KILLER) >= 0) {
+  if (mainOk) {
     return 'normal_a';
   }
-  if (ids.indexOf(ACCOMPLICE) >= 0) {
+  if (acOk) {
     return 'normal_b';
   }
   return 'bad';
