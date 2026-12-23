@@ -231,7 +231,8 @@ export class GameService {
   }
 
   async searchRoom(roomId: string): Promise<Evidence[]> {
-    const found = EVIDENCES.filter((e: Evidence) => e.room === roomId && !this.state.hasClue(e.id));
+    const found = EVIDENCES.filter((e: Evidence) =>
+      e.room === roomId && e.slot === this.state.slot && !this.state.hasClue(e.id));
     if (found.length === 0 || !this.canAct()) {
       return [];
     }
@@ -279,13 +280,17 @@ export class GameService {
     return presentLine(who, evidenceId);
   }
 
-  async nextSlot(): Promise<void> {
-    if (this.state.slot < 2) {
-      this.state.slot += 1;
-      this.state.actions = 3;
-      await this.persist();
+    async nextSlot(): Promise<boolean> {
+      let missed = false;
+      if (this.state.slot < 2) {
+        missed = EVIDENCES.some((e: Evidence) =>
+          e.slot === this.state.slot && !this.state.hasClue(e.id));
+        this.state.slot += 1;
+        this.state.actions = 3;
+        await this.persist();
+      }
+      return missed;
     }
-  }
 
   async placeClaim(claimId: string, slot: number, room: string): Promise<void> {
     doPlace(this.state, claimId, slot, room);

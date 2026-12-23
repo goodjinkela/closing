@@ -157,9 +157,9 @@ struct MapPage {
         return;
       }
     }
-    await this.svc.nextSlot();
-    this.sync();
-    this.msg = `现在是 ${this.slotLabel(this.slot)}。`;
+      const missed = await this.svc.nextSlot();
+      this.sync();
+      this.msg = `现在是 ${this.slotLabel(this.slot)}。${missed ? '某些线索好像被处理掉了。' : ''}`;
   }
 
   openSaveMenu(mode: number): void {
