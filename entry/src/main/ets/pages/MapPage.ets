@@ -403,7 +403,9 @@ struct MapPage {
             }
             .width('100%')
             .margin({ top: 8 })
-            Text('点头像问话，或把下方证物拖到头像上')
+            Text(this.pickedEvidence.length > 0
+              ? '已选证物，点人物头像出示'
+              : '点头像问话；按住证物拖到头像上，或先点证物再点人')
               .fontSize(10)
               .fontColor(Ink.textFaint)
               .margin({ top: 6 })
@@ -476,54 +478,53 @@ struct MapPage {
               .fontColor(Ink.textFaint)
               .width('100%')
           } else {
-            Scroll() {
-              Row({ space: 10 }) {
-                ForEach(this.evidences, (e: Evidence) => {
-                  Column() {
-                    Image(e.image)
-                      .width(46)
-                      .height(46)
-                      .objectFit(ImageFit.Contain)
-                      .draggable(true)
-                      .onDragStart((event: DragEvent, extraParams?: string) => {
-                        this.draggingId = e.id;
-                        const info: DragItemInfo = { extraInfo: e.id };
-                        return info;
-                      })
-                      .onDragEnd(() => {
-                        this.draggingId = '';
-                      })
-                    Text(e.name)
-                      .fontSize(10)
-                      .fontColor(Ink.text)
-                      .margin({ top: 3 })
-                    Text(this.slotLabel(e.slot))
-                      .fontSize(8)
-                      .fontColor(Ink.textFaint)
-                  }
-                  .width(72)
-                  .padding(5)
-                  .borderRadius(Metrics.radiusSmall)
-                  .backgroundColor(Ink.panelSoft)
-                  .border({ width: 1, color: this.openedEvidence === e.id ? Ink.gold : Ink.line })
-                  .onClick(() => {
-                    this.openedEvidence = e.id;
-                    this.pickedEvidence = e.id;
-                  })
-                  .draggable(true)
-                  .onDragStart((event: DragEvent, extraParams?: string) => {
-                    this.draggingId = e.id;
-                    const info: DragItemInfo = { extraInfo: e.id };
-                    return info;
-                  })
-                  .onDragEnd(() => {
-                    this.draggingId = '';
-                  })
-                }, (e: Evidence) => e.id)
-              }
+            Row({ space: 6 }) {
+              ForEach(this.evidences, (e: Evidence) => {
+                Column() {
+                  Image(e.image)
+                    .width(32)
+                    .height(32)
+                    .objectFit(ImageFit.Contain)
+                    .draggable(true)
+                    .onDragStart((event: DragEvent, extraParams?: string) => {
+                      this.draggingId = e.id;
+                      const info: DragItemInfo = { extraInfo: e.id };
+                      return info;
+                    })
+                    .onDragEnd(() => {
+                      this.draggingId = '';
+                    })
+                  Text(e.name)
+                    .fontSize(9)
+                    .fontColor(Ink.text)
+                    .margin({ top: 2 })
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  Text(this.slotLabel(e.slot))
+                    .fontSize(7)
+                    .fontColor(Ink.textFaint)
+                }
+                .width(50)
+                .padding(3)
+                .borderRadius(Metrics.radiusSmall)
+                .backgroundColor(Ink.panelSoft)
+                .border({ width: 1, color: this.openedEvidence === e.id ? Ink.gold : Ink.line })
+                .onClick(() => {
+                  this.openedEvidence = e.id;
+                  this.pickedEvidence = e.id;
+                  this.msg = `已选证物：${e.name}，点人物头像出示`;
+                })
+                .draggable(true)
+                .onDragStart((event: DragEvent, extraParams?: string) => {
+                  this.draggingId = e.id;
+                  const info: DragItemInfo = { extraInfo: e.id };
+                  return info;
+                })
+                .onDragEnd(() => {
+                  this.draggingId = '';
+                })
+              }, (e: Evidence) => e.id)
             }
-            .scrollable(ScrollDirection.Horizontal)
-            .scrollBar(BarState.Off)
             .layoutWeight(1)
             .width('100%')
 

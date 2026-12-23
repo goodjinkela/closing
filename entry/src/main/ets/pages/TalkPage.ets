@@ -156,7 +156,7 @@ struct TalkPage {
               .fontSize(15)
               .fontColor(Ink.text)
               .margin({ top: 8 })
-            Text('把证物拖到此处，或点选下方证物后出示')
+            Text('按住下方证物拖到此处，或直接点证物出示')
               .fontSize(11)
               .fontColor(Ink.textFaint)
               .margin({ top: 4 })
@@ -269,51 +269,49 @@ struct TalkPage {
             .margin({ top: 6 })
             .width('100%')
         } else {
-          Scroll() {
-            Row({ space: 8 }) {
-              ForEach(this.evidences, (e: Evidence) => {
-                Column() {
-                  Image(e.image)
-                    .width(40)
-                    .height(40)
-                    .objectFit(ImageFit.Contain)
-                    .draggable(true)
-                    .onDragStart((event: DragEvent, extraParams?: string) => {
-                      this.draggingId = e.id;
-                      const info: DragItemInfo = { extraInfo: e.id };
-                      return info;
-                    })
-                    .onDragEnd(() => {
-                      this.draggingId = '';
-                    })
-                  Text(e.name)
-                    .fontSize(10)
-                    .fontColor(Ink.text)
-                    .margin({ top: 2 })
-                }
-                .width(64)
-                .padding(4)
-                .borderRadius(Metrics.radiusSmall)
-                .backgroundColor(Ink.panel)
-                .border({ width: 1, color: this.selectedEvidence === e.id ? Ink.gold : Ink.line })
-                .onClick(() => {
-                  this.selectedEvidence = e.id;
-                  this.present(e.id);
-                })
-                .draggable(true)
-                .onDragStart((event: DragEvent, extraParams?: string) => {
-                  this.draggingId = e.id;
-                  const info: DragItemInfo = { extraInfo: e.id };
-                  return info;
-                })
-                .onDragEnd(() => {
-                  this.draggingId = '';
-                })
-              }, (e: Evidence) => e.id)
-            }
+          Row({ space: 6 }) {
+            ForEach(this.evidences, (e: Evidence) => {
+              Column() {
+                Image(e.image)
+                  .width(32)
+                  .height(32)
+                  .objectFit(ImageFit.Contain)
+                  .draggable(true)
+                  .onDragStart((event: DragEvent, extraParams?: string) => {
+                    this.draggingId = e.id;
+                    const info: DragItemInfo = { extraInfo: e.id };
+                    return info;
+                  })
+                  .onDragEnd(() => {
+                    this.draggingId = '';
+                  })
+                Text(e.name)
+                  .fontSize(9)
+                  .fontColor(Ink.text)
+                  .margin({ top: 2 })
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+              }
+              .width(50)
+              .padding(3)
+              .borderRadius(Metrics.radiusSmall)
+              .backgroundColor(Ink.panel)
+              .border({ width: 1, color: this.selectedEvidence === e.id ? Ink.gold : Ink.line })
+              .onClick(() => {
+                this.selectedEvidence = e.id;
+                this.present(e.id);
+              })
+              .draggable(true)
+              .onDragStart((event: DragEvent, extraParams?: string) => {
+                this.draggingId = e.id;
+                const info: DragItemInfo = { extraInfo: e.id };
+                return info;
+              })
+              .onDragEnd(() => {
+                this.draggingId = '';
+              })
+            }, (e: Evidence) => e.id)
           }
-          .scrollable(ScrollDirection.Horizontal)
-          .scrollBar(BarState.Off)
           .width('100%')
           .margin({ top: 4 })
         }
