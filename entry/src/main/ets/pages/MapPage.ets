@@ -523,6 +523,20 @@ struct MapPage {
                 .onDragEnd(() => {
                   this.draggingId = '';
                 })
+                .gesture(
+                  PanGesture({ fingers: 1, direction: PanDirection.Up, distance: 16 })
+                    .onActionStart(() => {
+                      this.draggingId = e.id;
+                    })
+                    .onActionEnd(() => {
+                      this.draggingId = '';
+                      if (this.here.length > 0) {
+                        this.openTalk(this.here[0].id, e.id);
+                      } else {
+                        this.msg = '先点一个有人的房间，再按住证物拖向人物头像';
+                      }
+                    })
+                )
               }, (e: Evidence) => e.id)
             }
             .layoutWeight(1)

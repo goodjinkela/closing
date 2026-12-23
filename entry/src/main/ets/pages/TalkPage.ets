@@ -310,6 +310,16 @@ struct TalkPage {
               .onDragEnd(() => {
                 this.draggingId = '';
               })
+              .gesture(
+                PanGesture({ fingers: 1, direction: PanDirection.Up, distance: 16 })
+                  .onActionStart(() => {
+                    this.draggingId = e.id;
+                  })
+                  .onActionEnd(() => {
+                    this.draggingId = '';
+                    this.present(e.id);
+                  })
+              )
             }, (e: Evidence) => e.id)
           }
           .width('100%')
