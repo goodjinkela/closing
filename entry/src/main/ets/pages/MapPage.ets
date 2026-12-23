@@ -482,8 +482,8 @@ struct MapPage {
               ForEach(this.evidences, (e: Evidence) => {
                 Column() {
                   Image(e.image)
-                    .width(46)
-                    .height(46)
+                    .width(58)
+                    .height(58)
                     .objectFit(ImageFit.Contain)
                     .draggable(true)
                     .onDragStart((event: DragEvent, extraParams?: string) => {
@@ -495,16 +495,16 @@ struct MapPage {
                       this.draggingId = '';
                     })
                   Text(e.name)
-                    .fontSize(10)
+                    .fontSize(11)
                     .fontColor(Ink.text)
                     .margin({ top: 2 })
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text(this.slotLabel(e.slot))
-                    .fontSize(8)
+                    .fontSize(9)
                     .fontColor(Ink.textFaint)
                 }
-                .width(72)
+                .width(86)
                 .padding(5)
                 .margin({ right: 4, bottom: 4 })
                 .borderRadius(Metrics.radiusSmall)

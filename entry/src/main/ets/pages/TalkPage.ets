@@ -273,8 +273,8 @@ struct TalkPage {
             ForEach(this.evidences, (e: Evidence) => {
               Column() {
                 Image(e.image)
-                  .width(40)
-                  .height(40)
+                  .width(50)
+                  .height(50)
                   .objectFit(ImageFit.Contain)
                   .draggable(true)
                   .onDragStart((event: DragEvent, extraParams?: string) => {
@@ -286,13 +286,13 @@ struct TalkPage {
                     this.draggingId = '';
                   })
                 Text(e.name)
-                  .fontSize(10)
+                  .fontSize(11)
                   .fontColor(Ink.text)
                   .margin({ top: 2 })
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
-              .width(64)
+              .width(76)
               .padding(4)
               .margin({ right: 4, bottom: 4 })
               .borderRadius(Metrics.radiusSmall)
