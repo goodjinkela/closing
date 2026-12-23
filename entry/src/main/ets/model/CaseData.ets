@@ -215,13 +215,17 @@ export function presentLine(who: string, evidenceId: string): string {
     }
     return '他低下了头，没有再反驳。';
   }
+  const evName = evidenceName(evidenceId);
   if (who === 'guard') {
-    return '保安把证物推了回来：「这证明不了什么。」';
+    return `保安把${evName}拿在手里看了看，又放回去：「你拿这个来问我？」`;
   }
   if (who === 'librarian') {
-    return '图书管理员看了一眼：「这和我没关系。」';
+    return `图书管理员扫了一眼${evName}，语气很轻：「这个我见是见过。你想问什么？」`;
   }
-  return '对方看了一眼证物，脸上没有变化。';
+  if (who === 'painter') {
+    return `画家歪了歪头，看着${evName}：「画册里可没有这个。你是从哪儿找到的？」`;
+  }
+  return `记者凑近看了看${evName}：「这东西，你是从哪儿找到的？」`;
 }
 
 // 每个时段，每个人在哪（保留给旧页面兼容）

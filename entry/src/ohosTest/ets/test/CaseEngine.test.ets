@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@ohos/hypium';
-import { CLAIMS, EVIDENCES, ENDINGS, isSilencedBy } from '../../../main/ets/model/CaseData';
+import { CLAIMS, EVIDENCES, ENDINGS, isSilencedBy, presentLine } from '../../../main/ets/model/CaseData';
 import { canAccuse, conflicts, judge, keyConfrontCount, place } from '../../../main/ets/domain/CaseEngine';
 import { GameState } from '../../../main/ets/model/Types';
 
@@ -58,6 +58,12 @@ export default function caseEngineTest() {
       s.confronted = ['x_torch', 'x_sheet'];
       expect(keyConfrontCount(s)).assertEqual(2);
       expect(canAccuse(s)).assertTrue();
+    });
+
+    it('无效证物出示使用自然对话而非通用反应', 0, () => {
+      const line = presentLine('painter', 'e_cctv');
+      expect(line.indexOf('脸上没有变化')).assertEqual(-1);
+      expect(line.indexOf('监控主机') >= 0).assertTrue();
     });
   });
 }
