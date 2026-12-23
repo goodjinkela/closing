@@ -544,14 +544,17 @@ struct MapPage {
 
             Blank()
 
-            Text(this.evidenceText())
-              .fontSize(12)
-              .lineHeight(18)
-              .fontColor(Ink.textDim)
-              .margin({ top: 6 })
-              .maxLines(2)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .width('100%')
+            Scroll() {
+              Text(this.evidenceText())
+                .fontSize(12)
+                .lineHeight(18)
+                .fontColor(Ink.textDim)
+                .width('100%')
+            }
+            .width('100%')
+            .height(64)
+            .margin({ top: 6 })
+            .scrollBar(BarState.On)
           }
         } else if (this.tab === 1) {
           Row() {
