@@ -17,8 +17,6 @@ struct MapPage {
   @State slot: number = 0;
   @State actions: number = 3;
   @State here: Character[] = [];
-  @State keyConfronts: number = 0;
-  @State clueCount: number = 0;
   @State claimCount: number = 0;
   @State msg: string = '';
   @State tab: number = 0;
@@ -76,14 +74,12 @@ struct MapPage {
   sync(): void {
     this.slot = this.svc.state.slot;
     this.actions = this.svc.state.actions;
-    this.clueCount = this.svc.state.clues.length;
     this.evidences = EVIDENCES.filter((e: Evidence) => this.svc.state.hasClue(e.id));
     this.known = knownClaims(this.svc.state);
     this.claimCount = this.known.length;
     this.placed = this.svc.state.placed.slice();
     this.conflicts = this.svc.currentConflicts();
     this.here = this.peopleHere(this.slot, this.selected);
-    this.keyConfronts = this.svc.keyConfronts();
   }
 
   peopleHere(slot: number, roomId: string): Character[] {
@@ -655,13 +651,6 @@ struct MapPage {
             .width('100%')
             .textAlign(TextAlign.Center)
             .padding({ top: 10, bottom: 10 })
-          Text(this.slot === 2 && this.actions === 0
-            ? '最后一个时段行动已用完，可以指认'
-            : `证物 ${this.clueCount} 件 · 关键对质 ${this.keyConfronts} 条`)
-            .fontSize(10)
-            .fontColor(this.canAccuseNow() ? '#FFE8D6' : Ink.textFaint)
-            .width('100%')
-            .textAlign(TextAlign.Center)
         }
       }
       .width('100%')
