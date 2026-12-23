@@ -540,8 +540,9 @@ struct MapPage {
                 )
               }, (e: Evidence) => e.id)
             }
-            .layoutWeight(1)
             .width('100%')
+
+            Blank()
 
             Text(this.evidenceText())
               .fontSize(11)
