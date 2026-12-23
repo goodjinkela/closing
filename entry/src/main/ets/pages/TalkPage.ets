@@ -141,7 +141,7 @@ struct TalkPage {
       Scroll() {
         Column() {
           Text(`${this.slotLabel(this.currentSlot)} · 行动 ${this.actions}/3`)
-            .fontSize(11)
+            .fontSize(12)
             .fontColor(Ink.gold)
             .width('100%')
             .margin({ bottom: 8 })
@@ -157,8 +157,8 @@ struct TalkPage {
               .fontColor(Ink.text)
               .margin({ top: 8 })
             Text('按住下方证物拖到此处，或直接点证物出示')
-              .fontSize(11)
-              .fontColor(Ink.textFaint)
+              .fontSize(12)
+              .fontColor(Ink.textDim)
               .margin({ top: 4 })
           }
           .width('100%')
@@ -192,14 +192,14 @@ struct TalkPage {
 
           if (this.note.length > 0) {
             Text(this.note)
-              .fontSize(11)
+              .fontSize(12)
               .fontColor(Ink.gold)
               .margin({ top: 8 })
               .width('100%')
           }
 
           Text('你可以问')
-            .fontSize(11)
+            .fontSize(12)
             .fontColor(Ink.textFaint)
             .margin({ top: 16 })
             .width('100%')
@@ -214,7 +214,7 @@ struct TalkPage {
                 Row() {
                   TagChip({ label: c.tag, tone: 0 })
                   Text(this.slotLabel(c.slot))
-                    .fontSize(11)
+                    .fontSize(12)
                     .fontColor(Ink.inkSoft)
                     .margin({ left: 8 })
                 }
@@ -258,8 +258,8 @@ struct TalkPage {
       .scrollBar(BarState.Off)
 
       Column() {
-        Text('你手里的证物')
-          .fontSize(11)
+          Text('你手里的证物')
+            .fontSize(12)
           .fontColor(Ink.textFaint)
           .width('100%')
         if (this.evidences.length === 0) {
@@ -286,7 +286,7 @@ struct TalkPage {
                     this.draggingId = '';
                   })
                 Text(e.name)
-                  .fontSize(11)
+                  .fontSize(12)
                   .fontColor(Ink.text)
                   .margin({ top: 2 })
                   .maxLines(1)

@@ -309,7 +309,7 @@ struct MapPage {
             .border({ width: 1, color: Ink.red })
             .backgroundColor(Ink.paper)
           Text('馆长 · 遗体')
-            .fontSize(8)
+            .fontSize(10)
             .fontColor('#FFF6EC')
             .backgroundColor(Ink.red)
             .padding({ left: 3, right: 3, top: 1, bottom: 1 })
@@ -335,7 +335,7 @@ struct MapPage {
 
       Row() {
         Text(this.selected.length > 0 ? `你正看着「${roomName(this.selected)}」` : '点地图上的房间搜查物证')
-          .fontSize(11)
+          .fontSize(13)
           .fontColor(this.selected.length > 0 ? Ink.gold : Ink.textFaint)
           .layoutWeight(1)
         if (this.selected.length > 0) {
@@ -355,7 +355,7 @@ struct MapPage {
         Text(this.selected.length > 0
           ? `${this.slotLabel(this.slot)} · 「${roomName(this.selected)}」`
           : '点地图上的房间，查看这个时段谁在里面')
-          .fontSize(11)
+          .fontSize(13)
           .fontColor(Ink.textFaint)
           .width('100%')
         if (this.selected.length > 0) {
@@ -375,11 +375,11 @@ struct MapPage {
                     .borderRadius(25)
                     .backgroundColor(Ink.paper)
                   Text(c.name)
-                    .fontSize(11)
+                    .fontSize(13)
                     .fontColor(Ink.text)
                     .margin({ top: 4 })
                   Text('问话')
-                    .fontSize(9)
+                    .fontSize(11)
                     .fontColor(Ink.gold)
                 }
                 .width(76)
@@ -406,8 +406,8 @@ struct MapPage {
             Text(this.pickedEvidence.length > 0
               ? '已选证物，点人物头像出示'
               : '点头像问话；按住证物拖到头像上，或先点证物再点人')
-              .fontSize(10)
-              .fontColor(Ink.textFaint)
+              .fontSize(13)
+              .fontColor(Ink.textDim)
               .margin({ top: 6 })
               .width('100%')
           }
@@ -415,7 +415,7 @@ struct MapPage {
 
         if (this.msg.length > 0) {
           Text(this.msg)
-            .fontSize(12)
+            .fontSize(14)
             .fontColor(Ink.gold)
             .margin({ top: 6 })
             .width('100%')
@@ -495,13 +495,13 @@ struct MapPage {
                       this.draggingId = '';
                     })
                   Text(e.name)
-                    .fontSize(11)
+                    .fontSize(12)
                     .fontColor(Ink.text)
                     .margin({ top: 2 })
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text(this.slotLabel(e.slot))
-                    .fontSize(9)
+                    .fontSize(10)
                     .fontColor(Ink.textFaint)
                 }
                 .width(86)
@@ -545,8 +545,8 @@ struct MapPage {
             Blank()
 
             Text(this.evidenceText())
-              .fontSize(11)
-              .lineHeight(16)
+              .fontSize(12)
+              .lineHeight(18)
               .fontColor(Ink.textDim)
               .margin({ top: 6 })
               .maxLines(2)
@@ -559,7 +559,7 @@ struct MapPage {
               .width(34)
             ForEach(GRID_ROOMS, (room: string) => {
               Text(roomName(room))
-                .fontSize(8)
+                .fontSize(10)
                 .fontColor(Ink.textFaint)
                 .layoutWeight(1)
                 .textAlign(TextAlign.Center)
@@ -570,14 +570,14 @@ struct MapPage {
           ForEach([0, 1, 2], (s: number) => {
             Row() {
               Text(this.slotLabel(s))
-                .fontSize(9)
+                .fontSize(10)
                 .fontColor(s === 0 ? Ink.gold : Ink.textFaint)
                 .width(34)
               ForEach(GRID_ROOMS, (room: string) => {
                 Column() {
                   ForEach(this.claimsIn(s, room), (p: Place) => {
                     Text(charOf(claimById(p.claimId)?.who ?? 'guard').name)
-                      .fontSize(8)
+                      .fontSize(9)
                       .fontColor(Ink.ink)
                       .padding({ left: 2, right: 2, top: 1, bottom: 1 })
                       .backgroundColor(Ink.paperDeep)
@@ -601,18 +601,18 @@ struct MapPage {
           }, (s: number) => `${s}`)
 
           Text(this.selectedClaim.length > 0 ? '已选中证词，点格子摆进去' : '在「证词」里点一条证词，再点格子摆放；点已摆的格子取下')
-            .fontSize(9)
+            .fontSize(11)
             .fontColor(this.selectedClaim.length > 0 ? Ink.gold : Ink.textFaint)
             .margin({ top: 2 })
             .width('100%')
           Text(`发现矛盾 ${this.conflicts.length} 处 · 记录 ${this.placed.length} 条`)
-            .fontSize(10)
+            .fontSize(11)
             .fontColor(Ink.textFaint)
             .margin({ top: 2 })
             .width('100%')
           if (this.conflicts.length > 0) {
             Text('查看矛盾并对质 →')
-              .fontSize(10)
+              .fontSize(11)
               .fontColor(Ink.gold)
               .margin({ top: 2 })
               .width('100%')
@@ -631,10 +631,10 @@ struct MapPage {
                   Column() {
                     Row() {
                       Text(charOf(c.who).name)
-                        .fontSize(11)
+                        .fontSize(12)
                         .fontColor(Ink.red)
                       Text(this.slotLabel(c.slot))
-                        .fontSize(10)
+                        .fontSize(11)
                         .fontColor(Ink.textFaint)
                         .margin({ left: 8 })
                     }
