@@ -16,16 +16,20 @@ struct Index {
   @State finished: boolean = false;
   @State collected: number = 0;
   private svc: GameService = GameService.get();
+  private inited: boolean = false;
 
   async aboutToAppear(): Promise<void> {
     await this.svc.init(getContext(this) as common.UIAbilityContext);
     this.refresh();
     await this.refreshSlots();
+    this.inited = true;
   }
 
   onPageShow(): void {
-    this.refresh();
-    this.refreshSlots();
+    if (this.inited) {
+      this.refresh();
+      this.refreshSlots();
+    }
   }
 
   refresh(): void {

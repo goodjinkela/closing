@@ -20,6 +20,13 @@ export default function caseEngineTest() {
       expect(conflicts(s).length).assertEqual(0);
     });
 
+    it('证词摆错时段不触发矛盾', 0, () => {
+      const s = new GameState();
+      s.clues.push('e_torch');
+      place(s, 'g2', 0, 'entrance');
+      expect(conflicts(s).some((c) => c.id === 'x_torch')).assertFalse();
+    });
+
     it('同一人同一时段两个房间判为冲突', 0, () => {
       const s = new GameState();
       s.clues.push('e_torch');

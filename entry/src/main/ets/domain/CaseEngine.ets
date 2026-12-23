@@ -66,15 +66,14 @@ export function unplace(state: GameState, claimId: string): void {
   state.placed = state.placed.filter((p: Place) => p.claimId !== claimId);
 }
 
-function placedAt(state: GameState, who: string, slot: number, room: string): boolean {
-  return state.placed.some((p: Place) => {
-    const c = claimById(p.claimId);
-    return c !== undefined && c.who === who && p.slot === slot && p.room === room;
-  });
-}
-
 function claimPlaced(state: GameState, claimId: string): boolean {
-  return state.placed.some((p: Place) => p.claimId === claimId);
+  const c = claimById(claimId);
+  if (c === undefined) {
+    return false;
+  }
+  return state.placed.some((p: Place) =>
+    p.claimId === claimId && p.slot === c.slot && p.room === c.room
+  );
 }
 
 export function conflicts(state: GameState): Conflict[] {
@@ -97,7 +96,7 @@ export function conflicts(state: GameState): Conflict[] {
       ties: ['e_sheet', 'g1']
     });
   }
-  if (clue('e_cctv') && placedAt(state, 'librarian', 1, 'office')) {
+  if (clue('e_cctv') && claimPlaced(state, 'l2')) {
     list.push({
       id: 'x_cctv',
       title: '十二分钟的空白',

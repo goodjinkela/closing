@@ -557,70 +557,79 @@ struct MapPage {
             .scrollBar(BarState.On)
           }
         } else if (this.tab === 1) {
-          Row() {
-            Text('')
-              .width(34)
-            ForEach(GRID_ROOMS, (room: string) => {
-              Text(roomName(room))
-                .fontSize(10)
-                .fontColor(Ink.textFaint)
-                .layoutWeight(1)
-                .textAlign(TextAlign.Center)
-            }, (room: string) => room)
-          }
-          .width('100%')
-
-          ForEach([0, 1, 2], (s: number) => {
-            Row() {
-              Text(this.slotLabel(s))
-                .fontSize(10)
-                .fontColor(s === 0 ? Ink.gold : Ink.textFaint)
-                .width(34)
-              ForEach(GRID_ROOMS, (room: string) => {
-                Column() {
-                  ForEach(this.claimsIn(s, room), (p: Place) => {
-                    Text(charOf(claimById(p.claimId)?.who ?? 'guard').name)
-                      .fontSize(9)
-                      .fontColor(Ink.ink)
-                      .padding({ left: 2, right: 2, top: 1, bottom: 1 })
-                      .backgroundColor(Ink.paperDeep)
-                      .borderRadius(3)
-                      .margin({ top: 1 })
-                  }, (p: Place) => p.claimId)
-                }
-                .layoutWeight(1)
-                .height(20)
-                .margin(1)
-                .borderRadius(6)
-                .border({
-                  width: 1,
-                  color: this.selectedClaim.length > 0 ? Ink.gold : Ink.line
-                })
-                .backgroundColor(Ink.panel)
-                .onClick(() => this.tapCell(s, room))
-              }, (room: string) => room)
-            }
-            .width('100%')
-          }, (s: number) => `${s}`)
-
-          Text(this.selectedClaim.length > 0 ? '已选中证词，点格子摆进去' : '在「证词」里点一条证词，再点格子摆放；点已摆的格子取下')
-            .fontSize(11)
-            .fontColor(this.selectedClaim.length > 0 ? Ink.gold : Ink.textFaint)
-            .margin({ top: 2 })
-            .width('100%')
-          Text(`发现矛盾 ${this.conflicts.length} 处 · 记录 ${this.placed.length} 条`)
-            .fontSize(11)
-            .fontColor(Ink.textFaint)
-            .margin({ top: 2 })
-            .width('100%')
           if (this.conflicts.length > 0) {
-            Text('查看矛盾并对质 →')
-              .fontSize(11)
+            Text(`发现矛盾 ${this.conflicts.length} 处 · 查看矛盾并对质 →`)
+              .fontSize(12)
               .fontColor(Ink.gold)
-              .margin({ top: 2 })
+              .margin({ bottom: 4 })
               .width('100%')
               .onClick(() => router.pushUrl({ url: 'pages/TimelinePage' }))
           }
+          Scroll() {
+            Column() {
+              Row() {
+                Text('')
+                  .width(34)
+                ForEach(GRID_ROOMS, (room: string) => {
+                  Text(roomName(room))
+                    .fontSize(10)
+                    .fontColor(Ink.textFaint)
+                    .layoutWeight(1)
+                    .textAlign(TextAlign.Center)
+                }, (room: string) => room)
+              }
+              .width('100%')
+
+              ForEach([0, 1, 2], (s: number) => {
+                Row() {
+                  Text(this.slotLabel(s))
+                    .fontSize(10)
+                    .fontColor(s === 0 ? Ink.gold : Ink.textFaint)
+                    .width(34)
+                  ForEach(GRID_ROOMS, (room: string) => {
+                    Column() {
+                      ForEach(this.claimsIn(s, room), (p: Place) => {
+                        Text(charOf(claimById(p.claimId)?.who ?? 'guard').name)
+                          .fontSize(9)
+                          .fontColor(Ink.ink)
+                          .padding({ left: 2, right: 2, top: 1, bottom: 1 })
+                          .backgroundColor(Ink.paperDeep)
+                          .borderRadius(3)
+                          .margin({ top: 1 })
+                      }, (p: Place) => p.claimId)
+                    }
+                    .layoutWeight(1)
+                    .height(20)
+                    .margin(1)
+                    .borderRadius(6)
+                    .border({
+                      width: 1,
+                      color: this.selectedClaim.length > 0 ? Ink.gold : Ink.line
+                    })
+                    .backgroundColor(Ink.panel)
+                    .onClick(() => this.tapCell(s, room))
+                  }, (room: string) => room)
+                }
+                .width('100%')
+              }, (s: number) => `${s}`)
+
+              Text(this.selectedClaim.length > 0 ? '已选中证词，点格子摆进去' : '在「证词」里点一条证词，再点格子摆放；点已摆的格子取下')
+                .fontSize(11)
+                .fontColor(this.selectedClaim.length > 0 ? Ink.gold : Ink.textFaint)
+                .margin({ top: 2 })
+                .width('100%')
+              Text(`发现矛盾 ${this.conflicts.length} 处 · 记录 ${this.placed.length} 条`)
+                .fontSize(11)
+                .fontColor(Ink.textFaint)
+                .margin({ top: 2 })
+                .width('100%')
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .scrollBar(BarState.Off)
         } else {
           if (this.known.length === 0) {
             Text('还没有问出任何证词。去点嫌疑人的头像问话。')
