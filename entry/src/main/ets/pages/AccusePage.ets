@@ -23,10 +23,10 @@ struct AccusePage {
   async aboutToAppear(): Promise<void> {
     await this.svc.init(getContext(this) as common.UIAbilityContext);
     this.evidences = EVIDENCES.filter((e: Evidence) => this.svc.state.hasClue(e.id));
-    if (!this.svc.readyToAccuse()) {
-      router.back();
-      return;
-    }
+      if (!(this.svc.state.slot === 2 && this.svc.state.actions === 0)) {
+        router.back();
+        return;
+      }
     this.ready = true;
   }
 

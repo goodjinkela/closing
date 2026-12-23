@@ -38,7 +38,7 @@ struct TimelinePage {
     this.placed = this.svc.state.placed.slice();
     this.conflicts = this.svc.currentConflicts();
     this.confronted = this.svc.state.confronted.slice();
-    this.canAccuse = this.svc.readyToAccuse();
+    this.canAccuse = this.svc.state.slot === 2 && this.svc.state.actions === 0;
     this.actions = this.svc.state.actions;
     this.keyConfronts = this.svc.keyConfronts();
   }

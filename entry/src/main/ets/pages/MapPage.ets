@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { router, promptAction } from '@kit.ArkUI';
-import { ACCUSE_MIN_CONFRONTS, ACCUSE_MIN_EVIDENCE, DEATH_ROOM, EVIDENCES, ROOMS, SLOT_NAMES, VICTIM_AVATAR, WHERE, charOf, evidenceById, roomName } from '../model/CaseData';
+import { DEATH_ROOM, EVIDENCES, ROOMS, SLOT_NAMES, VICTIM_AVATAR, WHERE, charOf, evidenceById, roomName } from '../model/CaseData';
 import { Character, Claim, Conflict, Evidence, Place, Room } from '../model/Types';
 import { GameService } from '../service/GameService';
 import { claimById, knownClaims } from '../domain/CaseEngine';
@@ -17,7 +17,6 @@ struct MapPage {
   @State slot: number = 0;
   @State actions: number = 3;
   @State here: Character[] = [];
-  @State readyAccuse: boolean = false;
   @State keyConfronts: number = 0;
   @State clueCount: number = 0;
   @State claimCount: number = 0;
@@ -85,7 +84,6 @@ struct MapPage {
     this.conflicts = this.svc.currentConflicts();
     this.here = this.peopleHere(this.slot, this.selected);
     this.keyConfronts = this.svc.keyConfronts();
-    this.readyAccuse = this.svc.readyToAccuse();
   }
 
   peopleHere(slot: number, roomId: string): Character[] {
@@ -113,7 +111,7 @@ struct MapPage {
   }
 
   canAccuseNow(): boolean {
-    return this.readyAccuse || (this.slot === 2 && this.actions === 0);
+    return this.slot === 2 && this.actions === 0;
   }
 
   deathX(): number {
@@ -657,9 +655,9 @@ struct MapPage {
             .width('100%')
             .textAlign(TextAlign.Center)
             .padding({ top: 10, bottom: 10 })
-          Text(this.slot === 2 && this.actions === 0 && !this.readyAccuse
-            ? '时间耗尽，只能接受结局'
-            : `证物 ${this.clueCount}/${ACCUSE_MIN_EVIDENCE} · 关键对质 ${this.keyConfronts}/${ACCUSE_MIN_CONFRONTS}`)
+          Text(this.slot === 2 && this.actions === 0
+            ? '最后一个时段行动已用完，可以指认'
+            : `证物 ${this.clueCount} 件 · 关键对质 ${this.keyConfronts} 条`)
             .fontSize(10)
             .fontColor(this.canAccuseNow() ? '#FFE8D6' : Ink.textFaint)
             .width('100%')
@@ -679,12 +677,9 @@ struct MapPage {
       .opacity(this.canAccuseNow() ? 1 : 0.55)
       .animation({ duration: 260 })
       .onClick(() => {
-        if (this.readyAccuse) {
+        if (this.canAccuseNow()) {
           router.pushUrl({ url: 'pages/AccusePage' });
           return;
-        }
-        if (this.slot === 2 && this.actions === 0) {
-          this.timeoutEnd();
         }
       })
     }
@@ -694,13 +689,4 @@ struct MapPage {
     .backgroundColor(Ink.bg)
   }
 
-  async timeoutEnd(): Promise<void> {
-    await promptAction.showDialog({
-      title: '天亮了',
-      message: '时间到了，你没能凑出完整的真相。',
-      buttons: [{ text: '结束', color: Ink.red }]
-    });
-    const ending = await this.svc.accuse([]);
-    router.replaceUrl({ url: 'pages/EndingPage', params: { ending: ending } });
-  }
 }
