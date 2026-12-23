@@ -269,12 +269,12 @@ struct TalkPage {
             .margin({ top: 6 })
             .width('100%')
         } else {
-          Row({ space: 6 }) {
+          Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start, alignItems: ItemAlign.Start }) {
             ForEach(this.evidences, (e: Evidence) => {
               Column() {
                 Image(e.image)
-                  .width(32)
-                  .height(32)
+                  .width(40)
+                  .height(40)
                   .objectFit(ImageFit.Contain)
                   .draggable(true)
                   .onDragStart((event: DragEvent, extraParams?: string) => {
@@ -286,14 +286,15 @@ struct TalkPage {
                     this.draggingId = '';
                   })
                 Text(e.name)
-                  .fontSize(9)
+                  .fontSize(10)
                   .fontColor(Ink.text)
                   .margin({ top: 2 })
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
-              .width(50)
-              .padding(3)
+              .width(64)
+              .padding(4)
+              .margin({ right: 4, bottom: 4 })
               .borderRadius(Metrics.radiusSmall)
               .backgroundColor(Ink.panel)
               .border({ width: 1, color: this.selectedEvidence === e.id ? Ink.gold : Ink.line })

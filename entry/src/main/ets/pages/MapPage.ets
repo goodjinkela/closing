@@ -478,12 +478,12 @@ struct MapPage {
               .fontColor(Ink.textFaint)
               .width('100%')
           } else {
-            Row({ space: 6 }) {
+            Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start, alignItems: ItemAlign.Start }) {
               ForEach(this.evidences, (e: Evidence) => {
                 Column() {
                   Image(e.image)
-                    .width(32)
-                    .height(32)
+                    .width(46)
+                    .height(46)
                     .objectFit(ImageFit.Contain)
                     .draggable(true)
                     .onDragStart((event: DragEvent, extraParams?: string) => {
@@ -495,17 +495,18 @@ struct MapPage {
                       this.draggingId = '';
                     })
                   Text(e.name)
-                    .fontSize(9)
+                    .fontSize(10)
                     .fontColor(Ink.text)
                     .margin({ top: 2 })
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text(this.slotLabel(e.slot))
-                    .fontSize(7)
+                    .fontSize(8)
                     .fontColor(Ink.textFaint)
                 }
-                .width(50)
-                .padding(3)
+                .width(72)
+                .padding(5)
+                .margin({ right: 4, bottom: 4 })
                 .borderRadius(Metrics.radiusSmall)
                 .backgroundColor(Ink.panelSoft)
                 .border({ width: 1, color: this.openedEvidence === e.id ? Ink.gold : Ink.line })
