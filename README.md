@@ -65,6 +65,11 @@ hdc shell aa start -a EntryAbility -b com.goodjinkela.closing
 
 [点击观看/下载演示录屏](https://github.com/goodjinkela/closing/raw/main/docs/%E6%BC%94%E7%A4%BA.mp4)
 
+## 报告文件
+
+- [查看 PDF 预览版报告](docs/移动应用开发基础-20240313222-姚逸-期末大作业报告.pdf)（GitHub 可直接在线预览）
+- [下载 Word 提交版报告](移动应用开发基础-20240313222-姚逸-期末大作业报告.docx)
+
 ## 工程结构
 
 ```
