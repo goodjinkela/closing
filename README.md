@@ -63,7 +63,9 @@ hdc shell aa start -a EntryAbility -b com.goodjinkela.closing
 
 ## 演示录屏
 
-[点击观看/下载演示录屏](https://github.com/goodjinkela/closing/raw/main/docs/%E6%BC%94%E7%A4%BA.mp4)
+https://github.com/user-attachments/assets/b0ad985d-0829-4e6d-bf3e-4db1aff6d5b7
+
+备用下载：[docs/演示.mp4](https://github.com/goodjinkela/closing/raw/main/docs/%E6%BC%94%E7%A4%BA.mp4)
 
 ## 报告文件
 
