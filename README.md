@@ -67,6 +67,10 @@ https://github.com/user-attachments/assets/b0ad985d-0829-4e6d-bf3e-4db1aff6d5b7
 
 备用下载：[docs/演示.mp4](https://github.com/goodjinkela/closing/raw/main/docs/%E6%BC%94%E7%A4%BA.mp4)
 
+## 文档
+
+- 需求说明书：[docs/需求说明书.md](docs/需求说明书.md)
+
 ## 工程结构
 
 ```
@@ -74,7 +78,7 @@ entry/src/main/ets/
 ├── model/        类型定义与剧本数据（CaseData：4 名嫌疑人 + 馆长 + 天使；6 件物证；13 条证词；4 个结局）
 ├── domain/       纯逻辑引擎（CaseEngine：可摆证词、矛盾判定、结局裁决 judge(ids, evidenceIds)）
 ├── service/      GameService：状态、存档、页面调用的唯一入口
-├── pages/        首页、序章、地图、问话、指认、结局、图鉴等
+├── pages/        首页、玩法说明、地图、问话、时间线、指认、结局、图鉴、存档等
 ├── component/    Header / TagChip / PrimaryBtn 等复用组件
 └── common/       配色与尺寸
 ```
