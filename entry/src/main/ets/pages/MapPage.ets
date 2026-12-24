@@ -478,7 +478,8 @@ struct MapPage {
               .fontColor(Ink.textFaint)
               .width('100%')
           } else {
-            Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.Start, alignItems: ItemAlign.Start }) {
+            Scroll() {
+              Row({ space: 0 }) {
               ForEach(this.evidences, (e: Evidence) => {
                 Column() {
                   Image(e.image)
@@ -539,8 +540,14 @@ struct MapPage {
                     })
                 )
               }, (e: Evidence) => e.id)
+              }
+              .padding({ right: 6 })
             }
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
             .width('100%')
+            .height(102)
+            .edgeEffect(EdgeEffect.Spring)
 
             Blank()
 
