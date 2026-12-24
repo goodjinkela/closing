@@ -1,4 +1,4 @@
-﻿# Build outputs
+# Build outputs
 /build/
 /entry/build/
 /.hvigor/
@@ -25,3 +25,7 @@ Thumbs.db
 # Python
 __pycache__/
 *.pyc
+
+# Local submission files (submit via course platform, not tracked in repo)
+/移动应用开发基础-20240313222-姚逸-期末大作业报告.docx
+/docs/移动应用开发基础-20240313222-姚逸-期末大作业报告.pdf
